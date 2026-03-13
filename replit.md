@@ -1,8 +1,8 @@
-# Workspace
+# RealTime48 Streaming Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Full-stack streaming platform with admin panel, moderator panel, live chat, and token-based access control.
 
 ## Stack
 
@@ -14,83 +14,114 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
+- **Frontend**: React + Vite + Tailwind CSS + Wouter (routing)
+- **Real-time**: WebSocket (ws library)
 - **Build**: esbuild (CJS bundle)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server (port 8080)
+│   └── realtime48/         # React frontend (main website at /)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── scripts/
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
+
+## Database Schema (8 tables)
+
+- **playlists** - Stream playlists with name, description, active status
+- **stream_links** - Video sources per playlist (M3U8/HLS, Cloudflare Stream, slug URL, YouTube)
+- **tokens** - Access tokens with code, duration type, public/individual, device binding, expiry, block status
+- **chat_messages** - Live chat messages with username, content, pinned status
+- **blocked_chat_users** - Blocked chat users by device ID
+- **moderators** - Moderator accounts (username + scrypt-hashed password)
+- **chat_moderators** - Chat moderator assignments
+- **settings** - Key-value app settings
+
+## Frontend Routes
+
+- `/` - Player page (token entry, video player, live chat)
+- `/panel/login` - Admin login
+- `/panel` - Admin dashboard (playlists, tokens, moderators, chat management)
+- `/mod/login` - Moderator login
+- `/mod` - Moderator dashboard (limited token creation, chat moderation)
+
+## API Endpoints (mounted at /api)
+
+### Auth
+- `POST /api/admin/login` - Admin login (env vars: ADMIN_USERNAME, ADMIN_PASSWORD)
+- `POST /api/mod/login` - Moderator login (DB credentials, scrypt hash)
+
+### Playlists
+- `GET/POST /api/playlists` - List/create playlists
+- `GET/PUT/DELETE /api/playlists/:id` - Individual playlist CRUD
+- `GET/POST /api/playlists/:id/links` - Stream links per playlist
+- `DELETE /api/playlists/:playlistId/links/:linkId` - Delete stream link
+
+### Tokens
+- `GET/POST /api/tokens` - List/create tokens (admin)
+- `DELETE /api/tokens/:id` - Delete token
+- `PATCH /api/tokens/:id/block` - Block/unblock token
+- `PATCH /api/tokens/:id/reset` - Reset device binding
+- `GET/POST /api/mod/tokens` - Moderator token management
+- `DELETE /api/mod/tokens/:id` - Moderator delete own token
+
+### Access
+- `POST /api/access/validate` - Validate token + bind device
+- `POST /api/access/release` - Release device binding
+
+### Chat
+- `GET/POST /api/chat/messages` - Get/send messages
+- `DELETE /api/chat/messages/:id` - Delete message
+- `PATCH /api/chat/messages/:id/pin` - Pin/unpin message
+- `POST /api/chat/block` - Block user
+- `DELETE /api/chat/block/:deviceId` - Unblock user
+- `GET /api/chat/blocked` - List blocked users
+- `GET /api/chat/state` - Chat state (pinned message, blocked list)
+- WebSocket at `/ws` for real-time broadcast
+
+### Moderators
+- `GET/POST /api/moderators` - List/create moderators
+- `DELETE /api/moderators/:id` - Delete moderator
+- `GET/POST /api/chat/moderators` - Chat moderator assignments
+
+### Player
+- `GET /api/player/playlist` - Get active playlist for viewers
+- `GET /api/player/links/:playlistId` - Get stream links for viewers
+
+## Key Features
+
+- **Token System**: 1-token-1-device enforcement; public tokens allow unlimited devices; session-based auto-release on browser unload
+- **Chat**: Auto-resets at 00:00 WIB (UTC+7); WebSocket broadcast for real-time updates; pin/unpin/block/delete
+- **Auth**: Admin via env vars, moderators via DB with scrypt password hashing
+- **Video**: Supports M3U8/HLS, Cloudflare Stream, slug URL, YouTube formats
+- **Theme**: Dark blue-black with cyan accents (admin), purple accents (moderator)
+
+## Environment Variables
+
+- `ADMIN_USERNAME` - Admin login username (default: admin)
+- `ADMIN_PASSWORD` - Admin login password (default: admin123)
+- `DATABASE_URL` - PostgreSQL connection string (auto-provided by Replit)
+- `PORT` - Server port (auto-assigned per artifact)
+
+## Development
+
+- `pnpm run build` — typecheck + build all packages
+- `pnpm run typecheck` — tsc --build --emitDeclarationOnly
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API client from OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push schema to database
+- Vite dev server proxies `/api` and `/ws` requests to API server on port 8080
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
-
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
-
-## Root Scripts
-
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
-
-## Packages
-
-### `artifacts/api-server` (`@workspace/api-server`)
-
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. Always typecheck from the root.

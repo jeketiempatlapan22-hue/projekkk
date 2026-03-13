@@ -1,0 +1,153 @@
+import React, { useState } from "react";
+import { useLocation } from "wouter";
+import { KeyRound, MessageSquare, Plus, Trash2, Copy, LogOut } from "lucide-react";
+import { Card, Button, Badge, Dialog, Input, Select, Label } from "@/components/ui";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  useListModTokens, useCreateModToken, useDeleteModToken,
+  type TokenDurationType
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { LiveChat } from "@/components/chat/LiveChat";
+
+export default function ModDashboard() {
+  const [, setLocation] = useLocation();
+  const [activeTab, setActiveTab] = useState("tokens");
+
+  const handleLogout = () => {
+    localStorage.removeItem("modToken");
+    localStorage.removeItem("modUsername");
+    setLocation("/mod/login");
+  };
+
+  const username = localStorage.getItem("modUsername") || "Moderator";
+
+  return (
+    <div className="min-h-screen bg-[#020611] text-white flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <div className="w-full md:w-64 border-b md:border-r border-white/5 bg-black/40 backdrop-blur-xl flex flex-col z-10 relative">
+        <div className="h-16 flex items-center px-6 border-b border-white/5">
+          <h1 className="font-bold text-xl text-white">Mod<span className="text-accent">Panel</span></h1>
+        </div>
+        <nav className="flex-1 p-4 space-x-2 md:space-x-0 md:space-y-1 flex md:flex-col overflow-x-auto">
+          {[
+            { id: "tokens", label: "My Tokens", icon: KeyRound },
+            { id: "chat", label: "Chat Moderation", icon: MessageSquare },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all whitespace-nowrap ${activeTab === tab.id ? 'bg-accent/20 text-accent font-semibold' : 'text-muted-foreground hover:bg-white/5 hover:text-white'}`}
+            >
+              <tab.icon className="w-5 h-5" />
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+        <div className="p-4 border-t border-white/5 hidden md:block">
+          <Button variant="outline" className="w-full" onClick={handleLogout}><LogOut className="w-4 h-4 mr-2"/> Logout</Button>
+        </div>
+      </div>
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col relative z-10 h-screen overflow-hidden">
+        <header className="h-16 border-b border-white/5 bg-black/20 flex items-center px-8">
+          <h2 className="text-xl font-bold capitalize">{activeTab.replace("-", " ")}</h2>
+        </header>
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          {activeTab === "tokens" && <ModTokensTab />}
+          {activeTab === "chat" && (
+            <div className="max-w-2xl mx-auto h-[700px]">
+              <LiveChat username={username} isModOrAdmin={true} />
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function ModTokensTab() {
+  const { data: tokens } = useListModTokens();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  
+  const [createOpen, setCreateOpen] = useState(false);
+  const createMut = useCreateModToken();
+  const deleteMut = useDeleteModToken();
+
+  const handleCreate = (e: any) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    createMut.mutate({
+      data: {
+        durationType: fd.get("duration") as TokenDurationType,
+        count: parseInt(fd.get("count") as string) || 1
+      }
+    }, {
+      onSuccess: () => { setCreateOpen(false); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const copyUrl = (url: string) => {
+    navigator.clipboard.writeText(url);
+    toast({ title: "Copied!", description: "URL copied to clipboard." });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <p className="text-muted-foreground">Manage your generated access tokens.</p>
+        <Button onClick={() => setCreateOpen(true)} className="gap-2 bg-accent hover:bg-accent/90"><Plus className="w-4 h-4"/> Generate Tokens</Button>
+      </div>
+
+      <Card className="overflow-hidden border-white/5">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-white/5 border-b border-white/10 text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-6 py-4">Token Code</th>
+                <th className="px-6 py-4">Duration</th>
+                <th className="px-6 py-4">Device Bound</th>
+                <th className="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {tokens?.map(t => (
+                <tr key={t.id} className="hover:bg-white/5">
+                  <td className="px-6 py-4 font-mono font-medium text-accent">{t.tokenCode}</td>
+                  <td className="px-6 py-4 uppercase text-[10px]"><Badge variant="outline">{t.durationType}</Badge></td>
+                  <td className="px-6 py-4 text-xs text-muted-foreground">{t.deviceId ? "Yes" : "No"}</td>
+                  <td className="px-6 py-4 text-right space-x-2">
+                    <Button variant="ghost" size="icon" onClick={() => copyUrl(t.accessUrl)}><Copy className="w-4 h-4"/></Button>
+                    <Button variant="ghost" size="icon" onClick={() => deleteMut.mutate({id: t.id}, {onSuccess: ()=>queryClient.invalidateQueries()})}><Trash2 className="w-4 h-4 text-destructive"/></Button>
+                  </td>
+                </tr>
+              ))}
+              {tokens?.length === 0 && <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">You haven't generated any tokens yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen} title="Generate Individual Tokens">
+        <form onSubmit={handleCreate} className="space-y-5">
+          <div>
+            <Label className="mb-2 block text-sm">Duration</Label>
+            <Select name="duration" required>
+              <option value="single">Single Show</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-2 block text-sm">Quantity</Label>
+            <Input name="count" type="number" min="1" max="100" defaultValue="1" required />
+          </div>
+          <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={createMut.isPending}>Generate</Button>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

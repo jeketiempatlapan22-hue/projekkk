@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RealTime48 Streaming Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: playlists
+    description: Playlist management
+  - name: tokens
+    description: Token/access management
+  - name: chat
+    description: Live chat
+  - name: moderators
+    description: Moderator management
+  - name: player
+    description: Player/viewer endpoints
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,646 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [auth]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /mod/login:
+    post:
+      operationId: modLogin
+      tags: [auth]
+      summary: Moderator login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModAuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /playlists:
+    get:
+      operationId: listPlaylists
+      tags: [playlists]
+      summary: List all playlists
+      responses:
+        "200":
+          description: List of playlists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Playlist"
+    post:
+      operationId: createPlaylist
+      tags: [playlists]
+      summary: Create a playlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlaylistRequest"
+      responses:
+        "201":
+          description: Playlist created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Playlist"
+
+  /playlists/{id}:
+    patch:
+      operationId: updatePlaylist
+      tags: [playlists]
+      summary: Update a playlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlaylistRequest"
+      responses:
+        "200":
+          description: Playlist updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Playlist"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deletePlaylist
+      tags: [playlists]
+      summary: Delete a playlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /playlists/{id}/links:
+    get:
+      operationId: listPlaylistLinks
+      tags: [playlists]
+      summary: List links for a playlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of stream links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StreamLink"
+    post:
+      operationId: createStreamLink
+      tags: [playlists]
+      summary: Add a stream link to a playlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStreamLinkRequest"
+      responses:
+        "201":
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamLink"
+
+  /stream-links/{id}:
+    delete:
+      operationId: deleteStreamLink
+      tags: [playlists]
+      summary: Delete a stream link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tokens:
+    get:
+      operationId: listTokens
+      tags: [tokens]
+      summary: List all tokens
+      responses:
+        "200":
+          description: List of tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Token"
+    post:
+      operationId: createToken
+      tags: [tokens]
+      summary: Create a new access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Tokens created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Token"
+
+  /tokens/{id}:
+    delete:
+      operationId: deleteToken
+      tags: [tokens]
+      summary: Delete a token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tokens/{id}/block:
+    patch:
+      operationId: blockToken
+      tags: [tokens]
+      summary: Block or unblock a token
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockTokenRequest"
+      responses:
+        "200":
+          description: Token updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+
+  /tokens/{id}/reset:
+    patch:
+      operationId: resetToken
+      tags: [tokens]
+      summary: Reset a token's device binding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Token reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+
+  /access/validate:
+    post:
+      operationId: validateToken
+      tags: [player]
+      summary: Validate access token and bind device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateTokenRequest"
+      responses:
+        "200":
+          description: Token valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidateTokenResponse"
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /access/release:
+    post:
+      operationId: releaseToken
+      tags: [player]
+      summary: Release device binding when user leaves
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseTokenRequest"
+      responses:
+        "200":
+          description: Released
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /player/playlists:
+    get:
+      operationId: getPlayerPlaylists
+      tags: [player]
+      summary: Get active playlists for the player
+      responses:
+        "200":
+          description: Active playlists with links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerPlaylist"
+
+  /chat/messages:
+    get:
+      operationId: getChatMessages
+      tags: [chat]
+      summary: Get chat messages
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatState"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a chat message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "403":
+          description: Blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /chat/messages/{id}:
+    delete:
+      operationId: deleteChatMessage
+      tags: [chat]
+      summary: Delete a chat message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /chat/pin/{id}:
+    patch:
+      operationId: pinChatMessage
+      tags: [chat]
+      summary: Pin or unpin a chat message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinMessageRequest"
+      responses:
+        "200":
+          description: Message pinned/unpinned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /chat/block:
+    post:
+      operationId: blockChatUser
+      tags: [chat]
+      summary: Block a chat user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockChatUserRequest"
+      responses:
+        "201":
+          description: User blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /chat/unblock:
+    post:
+      operationId: unblockChatUser
+      tags: [chat]
+      summary: Unblock a chat user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnblockChatUserRequest"
+      responses:
+        "200":
+          description: User unblocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /chat/blocked-users:
+    get:
+      operationId: getBlockedChatUsers
+      tags: [chat]
+      summary: Get blocked chat users
+      responses:
+        "200":
+          description: Blocked users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlockedChatUser"
+
+  /moderators:
+    get:
+      operationId: listModerators
+      tags: [moderators]
+      summary: List all moderators with stats
+      responses:
+        "200":
+          description: List of moderators
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModeratorWithStats"
+    post:
+      operationId: createModerator
+      tags: [moderators]
+      summary: Create a moderator account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateModeratorRequest"
+      responses:
+        "201":
+          description: Moderator created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Moderator"
+
+  /moderators/{id}:
+    delete:
+      operationId: deleteModerator
+      tags: [moderators]
+      summary: Delete a moderator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /mod/tokens:
+    get:
+      operationId: listModTokens
+      tags: [tokens]
+      summary: List tokens created by this moderator
+      responses:
+        "200":
+          description: List of tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Token"
+    post:
+      operationId: createModToken
+      tags: [tokens]
+      summary: Create an individual token (moderator)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateModTokenRequest"
+      responses:
+        "201":
+          description: Tokens created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Token"
+
+  /mod/tokens/{id}:
+    delete:
+      operationId: deleteModToken
+      tags: [tokens]
+      summary: Delete a token (moderator)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /settings/live:
+    get:
+      operationId: getLiveStatus
+      tags: [player]
+      summary: Get live status
+      responses:
+        "200":
+          description: Live status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStatus"
+    patch:
+      operationId: toggleLive
+      tags: [playlists]
+      summary: Toggle live on/off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToggleLiveRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStatus"
+
+  /chat/moderators:
+    get:
+      operationId: getChatModerators
+      tags: [chat]
+      summary: Get chat moderator usernames
+      responses:
+        "200":
+          description: Chat moderator list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatModerator"
+    post:
+      operationId: assignChatModerator
+      tags: [chat]
+      summary: Assign a chat moderator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignChatModeratorRequest"
+      responses:
+        "201":
+          description: Chat moderator assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatModerator"
+
+  /chat/moderators/{id}:
+    delete:
+      operationId: removeChatModerator
+      tags: [chat]
+      summary: Remove a chat moderator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +685,433 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        role:
+          type: string
+      required:
+        - token
+        - role
+
+    ModAuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        role:
+          type: string
+        username:
+          type: string
+        moderatorId:
+          type: integer
+      required:
+        - token
+        - role
+        - username
+        - moderatorId
+
+    Playlist:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        isLive:
+          type: boolean
+        position:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - isLive
+        - position
+        - createdAt
+
+    CreatePlaylistRequest:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+
+    UpdatePlaylistRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        isLive:
+          type: boolean
+        position:
+          type: integer
+
+    StreamLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        playlistId:
+          type: integer
+        linkType:
+          type: string
+          enum: [m3u8, cloudflare, slug, youtube]
+        url:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - playlistId
+        - linkType
+        - url
+        - createdAt
+
+    CreateStreamLinkRequest:
+      type: object
+      properties:
+        linkType:
+          type: string
+          enum: [m3u8, cloudflare, slug, youtube]
+        url:
+          type: string
+      required:
+        - linkType
+        - url
+
+    Token:
+      type: object
+      properties:
+        id:
+          type: integer
+        tokenCode:
+          type: string
+        durationType:
+          type: string
+          enum: [single, daily, weekly, monthly]
+        isPublic:
+          type: boolean
+        isBlocked:
+          type: boolean
+        deviceId:
+          type: ["string", "null"]
+        createdBy:
+          type: string
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        accessUrl:
+          type: string
+      required:
+        - id
+        - tokenCode
+        - durationType
+        - isPublic
+        - isBlocked
+        - createdBy
+        - createdAt
+        - accessUrl
+
+    CreateTokenRequest:
+      type: object
+      properties:
+        durationType:
+          type: string
+          enum: [single, daily, weekly, monthly]
+        isPublic:
+          type: boolean
+        count:
+          type: integer
+          minimum: 1
+          maximum: 100
+      required:
+        - durationType
+        - isPublic
+
+    CreateModTokenRequest:
+      type: object
+      properties:
+        durationType:
+          type: string
+          enum: [single, daily, weekly, monthly]
+        count:
+          type: integer
+          minimum: 1
+          maximum: 100
+      required:
+        - durationType
+
+    BlockTokenRequest:
+      type: object
+      properties:
+        isBlocked:
+          type: boolean
+      required:
+        - isBlocked
+
+    ValidateTokenRequest:
+      type: object
+      properties:
+        tokenCode:
+          type: string
+        deviceId:
+          type: string
+      required:
+        - tokenCode
+        - deviceId
+
+    ValidateTokenResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        sessionId:
+          type: string
+        username:
+          type: string
+      required:
+        - valid
+        - sessionId
+        - username
+
+    ReleaseTokenRequest:
+      type: object
+      properties:
+        tokenCode:
+          type: string
+        deviceId:
+          type: string
+      required:
+        - tokenCode
+        - deviceId
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        message:
+          type: string
+        isPinned:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - message
+        - isPinned
+        - createdAt
+
+    ChatState:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        pinnedMessages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+      required:
+        - messages
+        - pinnedMessages
+
+    SendMessageRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        message:
+          type: string
+      required:
+        - username
+        - message
+
+    PinMessageRequest:
+      type: object
+      properties:
+        isPinned:
+          type: boolean
+      required:
+        - isPinned
+
+    BlockChatUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        blockedBy:
+          type: string
+      required:
+        - username
+        - blockedBy
+
+    UnblockChatUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+      required:
+        - username
+
+    BlockedChatUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        blockedBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - blockedBy
+        - createdAt
+
+    Moderator:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - createdAt
+
+    ModeratorWithStats:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        tokenCount:
+          type: integer
+      required:
+        - id
+        - username
+        - createdAt
+        - tokenCount
+
+    CreateModeratorRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    LiveStatus:
+      type: object
+      properties:
+        isLive:
+          type: boolean
+      required:
+        - isLive
+
+    ToggleLiveRequest:
+      type: object
+      properties:
+        isLive:
+          type: boolean
+      required:
+        - isLive
+
+    PlayerPlaylist:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        isLive:
+          type: boolean
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/StreamLink"
+      required:
+        - id
+        - title
+        - isLive
+        - links
+
+    ChatModerator:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - createdAt
+
+    AssignChatModeratorRequest:
+      type: object
+      properties:
+        username:
+          type: string
+      required:
+        - username

@@ -1,0 +1,20 @@
+packages:
+  "react-player": "Video player supporting multiple formats including HLS/m3u8 and YouTube"
+  "framer-motion": "For smooth cinematic page transitions and micro-interactions"
+  "date-fns": "For formatting message and token timestamps"
+  "uuid": "For generating unique device IDs for session binding"
+  "@types/uuid": "TypeScript definitions for uuid"
+  "lucide-react": "Beautiful iconography"
+
+images:
+  - path: "artifacts/realtime48/public/images/hero-bg.png"
+    description: "Deep blue and black cinematic abstract background with subtle neon teal and indigo glowing gradients, highly detailed, 4k"
+    aspect_ratio: "16:9"
+  - path: "artifacts/realtime48/public/images/admin-bg.png"
+    description: "Dark minimalist futuristic admin dashboard background, subtle geometric grid patterns, deep navy blue and cyan accents"
+    aspect_ratio: "16:9"
+
+notes:
+  - "Authentication injects Bearer tokens globally via window.fetch override"
+  - "WebSocket connection assumes /ws endpoint on the same host"
+  - "React Query hooks are imported directly from @workspace/api-client-react"

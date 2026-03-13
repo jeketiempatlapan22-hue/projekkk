@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "RealTime48"
+version = "1.0.0"
+id = "artifacts/realtime48"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 25014
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/realtime48 run dev"
+
+[services.env]
+PORT = "25014"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/realtime48", "run", "build"]
+publicDir = "artifacts/realtime48/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
