@@ -21,6 +21,7 @@ export const userSessionsTable = pgTable("user_sessions", {
   id: serial("id").primaryKey(),
   token: text("token").notNull().unique(),
   username: text("username").notNull(),
+  displayName: text("display_name"),
   tokenCode: text("token_code").notNull(),
   deviceId: text("device_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

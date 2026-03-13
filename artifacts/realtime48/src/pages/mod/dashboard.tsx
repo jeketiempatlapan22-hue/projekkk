@@ -26,7 +26,8 @@ export default function ModDashboard() {
     <div className="min-h-screen bg-[#020611] text-white flex flex-col md:flex-row">
       {/* Sidebar */}
       <div className="w-full md:w-64 border-b md:border-r border-white/5 bg-black/40 backdrop-blur-xl flex flex-col z-10 relative">
-        <div className="h-16 flex items-center px-6 border-b border-white/5">
+        <div className="h-16 flex items-center px-6 border-b border-white/5 gap-3">
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="RealTime48" className="w-8 h-8 rounded-lg object-contain" />
           <h1 className="font-bold text-xl text-white">Mod<span className="text-accent">Panel</span></h1>
         </div>
         <nav className="flex-1 p-4 space-x-2 md:space-x-0 md:space-y-1 flex md:flex-col overflow-x-auto">

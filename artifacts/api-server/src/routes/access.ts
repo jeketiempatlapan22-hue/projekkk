@@ -7,7 +7,10 @@ import {
   ValidateTokenResponse,
   ReleaseTokenBody,
   ReleaseTokenResponse,
+  SetDisplayNameBody,
+  SetDisplayNameResponse,
 } from "@workspace/api-zod";
+import { requireViewer, type ViewerRequest } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
@@ -69,6 +72,35 @@ router.post("/access/validate", async (req, res): Promise<void> => {
       valid: true,
       sessionId: sessionToken,
       username,
+    })
+  );
+});
+
+router.put("/access/display-name", requireViewer, async (req, res): Promise<void> => {
+  const parsed = SetDisplayNameBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const viewer = (req as ViewerRequest).viewer;
+  const displayName = parsed.data.displayName.trim();
+
+  if (!/^[a-zA-Z0-9\s_\-\.]+$/.test(displayName)) {
+    res.status(400).json({ error: "Nama hanya boleh huruf, angka, spasi, underscore, titik, dan strip" });
+    return;
+  }
+
+  const sessionId = req.headers["x-session-id"] as string;
+  await db
+    .update(userSessionsTable)
+    .set({ displayName })
+    .where(eq(userSessionsTable.token, sessionId));
+
+  res.json(
+    SetDisplayNameResponse.parse({
+      displayName,
+      message: "Display name updated",
     })
   );
 });

@@ -8,7 +8,7 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export interface ViewerRequest extends Request {
-  viewer: { username: string; tokenCode: string; deviceId: string | null };
+  viewer: { username: string; displayName: string | null; tokenCode: string; deviceId: string | null };
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
@@ -97,6 +97,7 @@ export function requireViewer(req: Request, res: Response, next: NextFunction): 
 
     (req as ViewerRequest).viewer = {
       username: session.username,
+      displayName: session.displayName,
       tokenCode: session.tokenCode,
       deviceId: session.deviceId,
     };

@@ -45,6 +45,8 @@ import type {
   Playlist,
   ReleaseTokenRequest,
   SendMessageRequest,
+  SetDisplayNameRequest,
+  SetDisplayNameResponse,
   StreamLink,
   SuccessResponse,
   ToggleLiveRequest,
@@ -1561,6 +1563,92 @@ export const useValidateToken = <
   TContext
 > => {
   return useMutation(getValidateTokenMutationOptions(options));
+};
+
+/**
+ * @summary Set display name for current viewer session
+ */
+export const getSetDisplayNameUrl = () => {
+  return `/api/access/display-name`;
+};
+
+export const setDisplayName = async (
+  setDisplayNameRequest: SetDisplayNameRequest,
+  options?: RequestInit,
+): Promise<SetDisplayNameResponse> => {
+  return customFetch<SetDisplayNameResponse>(getSetDisplayNameUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(setDisplayNameRequest),
+  });
+};
+
+export const getSetDisplayNameMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDisplayName>>,
+    TError,
+    { data: BodyType<SetDisplayNameRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setDisplayName>>,
+  TError,
+  { data: BodyType<SetDisplayNameRequest> },
+  TContext
+> => {
+  const mutationKey = ["setDisplayName"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setDisplayName>>,
+    { data: BodyType<SetDisplayNameRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setDisplayName(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetDisplayNameMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setDisplayName>>
+>;
+export type SetDisplayNameMutationBody = BodyType<SetDisplayNameRequest>;
+export type SetDisplayNameMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Set display name for current viewer session
+ */
+export const useSetDisplayName = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDisplayName>>,
+    TError,
+    { data: BodyType<SetDisplayNameRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setDisplayName>>,
+  TError,
+  { data: BodyType<SetDisplayNameRequest> },
+  TContext
+> => {
+  return useMutation(getSetDisplayNameMutationOptions(options));
 };
 
 /**

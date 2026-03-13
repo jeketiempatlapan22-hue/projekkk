@@ -232,6 +232,19 @@ export interface ToggleLiveRequest {
   isLive: boolean;
 }
 
+export interface SetDisplayNameRequest {
+  /**
+   * @minLength 1
+   * @maxLength 30
+   */
+  displayName: string;
+}
+
+export interface SetDisplayNameResponse {
+  displayName: string;
+  message: string;
+}
+
 export interface PlayerPlaylist {
   id: number;
   title: string;

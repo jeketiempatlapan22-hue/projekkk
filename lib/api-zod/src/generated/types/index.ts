@@ -37,6 +37,8 @@ export * from "./playerPlaylist";
 export * from "./playlist";
 export * from "./releaseTokenRequest";
 export * from "./sendMessageRequest";
+export * from "./setDisplayNameRequest";
+export * from "./setDisplayNameResponse";
 export * from "./streamLink";
 export * from "./streamLinkLinkType";
 export * from "./successResponse";

@@ -33,9 +33,7 @@ export default function AdminLogin() {
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative z-10 w-full max-w-md p-4">
         <Card className="p-8">
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-primary/20 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
-              <Lock className="w-8 h-8" />
-            </div>
+            <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="RealTime48" className="w-16 h-16 mx-auto mb-4 rounded-full object-contain" />
             <h1 className="text-3xl font-bold text-white">Admin Access</h1>
             <p className="text-muted-foreground mt-2">RealTime48 Control Panel</p>
           </div>

@@ -375,6 +375,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /access/display-name:
+    put:
+      operationId: setDisplayName
+      tags: [player]
+      summary: Set display name for current viewer session
+      security:
+        - ViewerSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetDisplayNameRequest"
+      responses:
+        "200":
+          description: Display name updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetDisplayNameResponse"
+        "400":
+          description: Invalid display name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /access/release:
     post:
       operationId: releaseToken
@@ -1140,6 +1167,27 @@ components:
           type: boolean
       required:
         - isLive
+
+    SetDisplayNameRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+        - displayName
+
+    SetDisplayNameResponse:
+      type: object
+      properties:
+        displayName:
+          type: string
+        message:
+          type: string
+      required:
+        - displayName
+        - message
 
     PlayerPlaylist:
       type: object

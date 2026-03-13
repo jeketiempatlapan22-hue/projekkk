@@ -234,6 +234,20 @@ export const ValidateTokenResponse = zod.object({
 });
 
 /**
+ * @summary Set display name for current viewer session
+ */
+export const setDisplayNameBodyDisplayNameMax = 30;
+
+export const SetDisplayNameBody = zod.object({
+  displayName: zod.string().min(1).max(setDisplayNameBodyDisplayNameMax),
+});
+
+export const SetDisplayNameResponse = zod.object({
+  displayName: zod.string(),
+  message: zod.string(),
+});
+
+/**
  * @summary Release device binding when user leaves
  */
 export const ReleaseTokenBody = zod.object({

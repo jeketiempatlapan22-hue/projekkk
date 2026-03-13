@@ -36,7 +36,8 @@ export default function AdminDashboard() {
       
       {/* Sidebar */}
       <div className="w-64 border-r border-white/5 bg-black/40 backdrop-blur-xl flex flex-col z-10 relative">
-        <div className="h-16 flex items-center px-6 border-b border-white/5">
+        <div className="h-16 flex items-center px-6 border-b border-white/5 gap-3">
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="RealTime48" className="w-8 h-8 rounded-lg object-contain" />
           <h1 className="font-bold text-xl text-white">Admin<span className="text-primary">Panel</span></h1>
         </div>
         <nav className="flex-1 p-4 space-y-1">

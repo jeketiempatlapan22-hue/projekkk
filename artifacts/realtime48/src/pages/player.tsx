@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { PlaySquare, LogOut, CheckCircle2 } from "lucide-react";
+import { LogOut, CheckCircle2 } from "lucide-react";
 import { Button, Input, Card, Badge } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
@@ -28,6 +28,9 @@ export default function PlayerPage() {
 
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
   const [activeLink, setActiveLink] = useState<StreamLink | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(() => {
+    return sessionStorage.getItem("realtime48_displayName");
+  });
 
   const { data: playlists } = useGetPlayerPlaylists({ query: { queryKey: getGetPlayerPlaylistsQueryKey(), enabled: !!activeSession } });
   const validateMutation = useValidateToken();
@@ -83,7 +86,9 @@ export default function PlayerPage() {
     sessionStorage.removeItem("realtime48_activeToken");
     sessionStorage.removeItem("realtime48_username");
     sessionStorage.removeItem("realtime48_sessionId");
+    sessionStorage.removeItem("realtime48_displayName");
     setActiveSession(null);
+    setDisplayName(null);
   };
 
   if (!activeSession) {
@@ -95,9 +100,7 @@ export default function PlayerPage() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md relative z-10">
           <Card className="p-8 border-primary/20 shadow-[0_0_50px_rgba(0,229,255,0.1)]">
             <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 text-primary mb-4">
-                <PlaySquare className="w-8 h-8" />
-              </div>
+              <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="RealTime48" className="w-20 h-20 mx-auto mb-4 rounded-2xl object-contain" />
               <h1 className="text-4xl font-bold text-white mb-2">RealTime<span className="text-primary">48</span></h1>
               <p className="text-muted-foreground">Enter your access token to join the stream</p>
             </div>
@@ -129,13 +132,13 @@ export default function PlayerPage() {
       
       <header className="h-16 border-b border-white/5 bg-black/40 backdrop-blur-xl z-10 flex items-center justify-between px-6">
         <h1 className="text-xl font-bold text-white flex items-center gap-2">
-          <PlaySquare className="w-5 h-5 text-primary" />
+          <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="RealTime48" className="w-8 h-8 rounded-lg object-contain" />
           RealTime<span className="text-primary">48</span>
         </h1>
         <div className="flex items-center gap-4">
           <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Connected as <strong className="text-white">{activeSession.username}</strong>
+            Connected as <strong className="text-white">{displayName || activeSession.username}</strong>
           </div>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground hover:text-white">
             <LogOut className="w-4 h-4 mr-2" /> Leave
@@ -184,7 +187,7 @@ export default function PlayerPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <LiveChat username={activeSession.username} role={chatRole} />
+          <LiveChat username={activeSession.username} role={chatRole} onDisplayNameSet={(name) => setDisplayName(name)} />
         </div>
       </main>
     </div>

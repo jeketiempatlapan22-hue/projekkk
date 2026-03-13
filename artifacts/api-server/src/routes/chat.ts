@@ -54,12 +54,12 @@ router.post("/chat/messages", requireViewer, async (req, res): Promise<void> => 
   }
 
   const viewer = (req as ViewerRequest).viewer;
-  const username = viewer.username;
+  const chatName = viewer.displayName || viewer.username;
 
   const [blocked] = await db
     .select()
     .from(blockedChatUsersTable)
-    .where(eq(blockedChatUsersTable.username, username));
+    .where(eq(blockedChatUsersTable.username, chatName));
 
   if (blocked) {
     res.status(403).json({ error: "Anda telah diblokir dari chat" });
@@ -69,7 +69,7 @@ router.post("/chat/messages", requireViewer, async (req, res): Promise<void> => 
   const [message] = await db
     .insert(chatMessagesTable)
     .values({
-      username,
+      username: chatName,
       message: parsed.data.message,
     })
     .returning();
