@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, moderatorsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { verifyAdmin, verifyPassword, createSession, removeSession, getSession } from "../lib/auth";
+import { verifyAdmin, verifyPassword, createAdminSession, createModeratorSession, removeSession } from "../lib/auth";
 import {
   AdminLoginBody,
   AdminLoginResponse,
@@ -24,7 +24,7 @@ router.post("/admin/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const token = await createSession("admin", username);
+  const token = await createAdminSession(username);
   res.json(AdminLoginResponse.parse({ token, role: "admin" }));
 });
 
@@ -52,7 +52,7 @@ router.post("/mod/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const token = await createSession("moderator", username, moderator.id);
+  const token = await createModeratorSession(username, moderator.id);
   res.json(
     ModLoginResponse.parse({
       token,

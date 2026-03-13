@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, chatMessagesTable, blockedChatUsersTable, chatModeratorsTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { db, chatMessagesTable, blockedChatUsersTable, chatModeratorsTable, chatPinsTable } from "@workspace/db";
+import { eq, desc, inArray } from "drizzle-orm";
 import { requireAdmin, requireAdminOrMod, type AuthenticatedRequest } from "../middlewares/auth";
 import { broadcastMessage } from "../lib/websocket";
 import {
@@ -28,11 +28,19 @@ router.get("/chat/messages", async (_req, res): Promise<void> => {
     .orderBy(chatMessagesTable.createdAt)
     .limit(200);
 
-  const pinnedMessages = messages.filter((m) => m.isPinned);
+  const pins = await db.select().from(chatPinsTable);
+  const pinnedIds = new Set(pins.map(p => p.messageId));
+
+  const enrichedMessages = messages.map(m => ({
+    ...m,
+    isPinned: pinnedIds.has(m.id),
+  }));
+
+  const pinnedMessages = enrichedMessages.filter(m => m.isPinned);
 
   res.json(
     GetChatMessagesResponse.parse({
-      messages,
+      messages: enrichedMessages,
       pinnedMessages,
     })
   );
@@ -93,18 +101,25 @@ router.patch("/chat/pin/:id", requireAdmin, async (req, res): Promise<void> => {
     return;
   }
 
-  const [message] = await db
-    .update(chatMessagesTable)
-    .set({ isPinned: parsed.data.isPinned })
-    .where(eq(chatMessagesTable.id, params.data.id))
-    .returning();
-
+  const [message] = await db.select().from(chatMessagesTable).where(eq(chatMessagesTable.id, params.data.id)).limit(1);
   if (!message) {
     res.status(404).json({ error: "Message not found" });
     return;
   }
 
-  res.json(PinChatMessageResponse.parse(message));
+  if (parsed.data.isPinned) {
+    try {
+      await db.insert(chatPinsTable).values({ messageId: params.data.id });
+    } catch (e: unknown) {
+      if (!(e instanceof Error && "code" in e && (e as Record<string, unknown>).code === "23505")) {
+        throw e;
+      }
+    }
+  } else {
+    await db.delete(chatPinsTable).where(eq(chatPinsTable.messageId, params.data.id));
+  }
+
+  res.json(PinChatMessageResponse.parse({ ...message, isPinned: parsed.data.isPinned }));
 });
 
 router.post("/chat/block", requireAdminOrMod, async (req, res): Promise<void> => {

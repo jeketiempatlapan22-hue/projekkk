@@ -7,3 +7,4 @@ export * from "./moderators";
 export * from "./chat-moderators";
 export * from "./settings";
 export * from "./sessions";
+export * from "./chat-pins";

@@ -37,16 +37,20 @@ artifacts-monorepo/
 └── package.json
 ```
 
-## Database Schema (8 tables)
+## Database Schema (12 tables)
 
 - **playlists** - Stream playlists with name, description, active status
 - **stream_links** - Video sources per playlist (M3U8/HLS, Cloudflare Stream, slug URL, YouTube)
 - **tokens** - Access tokens with code, duration type, public/individual, device binding, expiry, block status
-- **chat_messages** - Live chat messages with username, content, pinned status
-- **blocked_chat_users** - Blocked chat users by device ID
+- **chat_messages** - Live chat messages with username, content
+- **chat_pins** - Pinned chat messages (references chat_messages, cascade delete)
+- **blocked_chat_users** - Blocked chat users by username
 - **moderators** - Moderator accounts (username + scrypt-hashed password)
-- **chat_moderators** - Chat moderator assignments
+- **chat_moderators** - Chat moderator assignments (controls viewer chat mod permissions)
 - **settings** - Key-value app settings
+- **admin_sessions** - Admin auth sessions (DB-persisted, survives restarts)
+- **moderator_sessions** - Moderator auth sessions (DB-persisted)
+- **user_sessions** - Viewer/token user sessions
 
 ## Frontend Routes
 
@@ -60,7 +64,9 @@ artifacts-monorepo/
 
 ### Auth
 - `POST /api/admin/login` - Admin login (env vars: ADMIN_USERNAME, ADMIN_PASSWORD)
+- `POST /api/admin/logout` - Admin logout (clears DB session)
 - `POST /api/mod/login` - Moderator login (DB credentials, scrypt hash)
+- `POST /api/mod/logout` - Moderator logout (clears DB session)
 
 ### Playlists
 - `GET/POST /api/playlists` - List/create playlists

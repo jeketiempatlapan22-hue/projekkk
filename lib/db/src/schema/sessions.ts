@@ -1,14 +1,32 @@
-import { pgTable, text, serial, timestamp } from "drizzle-orm/pg-core";
-import { integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
 
-export const sessionsTable = pgTable("sessions", {
+export const adminSessionsTable = pgTable("admin_sessions", {
   id: serial("id").primaryKey(),
   token: text("token").notNull().unique(),
-  role: text("role").notNull(),
   username: text("username").notNull(),
-  moderatorId: integer("moderator_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
 });
 
-export type Session = typeof sessionsTable.$inferSelect;
+export const moderatorSessionsTable = pgTable("moderator_sessions", {
+  id: serial("id").primaryKey(),
+  token: text("token").notNull().unique(),
+  username: text("username").notNull(),
+  moderatorId: integer("moderator_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+});
+
+export const userSessionsTable = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  token: text("token").notNull().unique(),
+  username: text("username").notNull(),
+  tokenCode: text("token_code").notNull(),
+  deviceId: text("device_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+});
+
+export type AdminSession = typeof adminSessionsTable.$inferSelect;
+export type ModeratorSession = typeof moderatorSessionsTable.$inferSelect;
+export type UserSession = typeof userSessionsTable.$inferSelect;

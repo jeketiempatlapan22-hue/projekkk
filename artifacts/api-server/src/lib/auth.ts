@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { db, sessionsTable } from "@workspace/db";
+import { db, adminSessionsTable, moderatorSessionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
@@ -42,24 +42,33 @@ export function generateTokenCode(): string {
   return crypto.randomBytes(8).toString("base64url");
 }
 
-export async function createSession(role: string, username: string, moderatorId?: number): Promise<string> {
+export async function createAdminSession(username: string): Promise<string> {
   const token = generateSessionToken();
-  await db.insert(sessionsTable).values({
-    token,
-    role,
-    username,
-    moderatorId: moderatorId ?? null,
-  });
+  await db.insert(adminSessionsTable).values({ token, username });
+  return token;
+}
+
+export async function createModeratorSession(username: string, moderatorId: number): Promise<string> {
+  const token = generateSessionToken();
+  await db.insert(moderatorSessionsTable).values({ token, username, moderatorId });
   return token;
 }
 
 export async function getSession(token: string): Promise<{ role: string; username: string; moderatorId?: number } | null> {
-  const rows = await db.select().from(sessionsTable).where(eq(sessionsTable.token, token)).limit(1);
-  if (rows.length === 0) return null;
-  const row = rows[0];
-  return { role: row.role, username: row.username, moderatorId: row.moderatorId ?? undefined };
+  const [adminRow] = await db.select().from(adminSessionsTable).where(eq(adminSessionsTable.token, token)).limit(1);
+  if (adminRow) {
+    return { role: "admin", username: adminRow.username };
+  }
+
+  const [modRow] = await db.select().from(moderatorSessionsTable).where(eq(moderatorSessionsTable.token, token)).limit(1);
+  if (modRow) {
+    return { role: "moderator", username: modRow.username, moderatorId: modRow.moderatorId };
+  }
+
+  return null;
 }
 
 export async function removeSession(token: string): Promise<void> {
-  await db.delete(sessionsTable).where(eq(sessionsTable.token, token));
+  await db.delete(adminSessionsTable).where(eq(adminSessionsTable.token, token));
+  await db.delete(moderatorSessionsTable).where(eq(moderatorSessionsTable.token, token));
 }
