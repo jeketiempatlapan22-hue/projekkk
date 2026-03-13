@@ -369,7 +369,7 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
     });
   };
 
-  const activeTokens = tokens?.filter(t => !t.isBlocked) || [];
+  const activeTokens = tokens?.filter(t => !t.isBlocked && (!t.expiresAt || new Date(t.expiresAt) > new Date())) || [];
 
   const editShow = editId !== null ? shows?.find(s => s.id === editId) : null;
   const copyShow = copyShowId !== null ? shows?.find(s => s.id === copyShowId) : null;

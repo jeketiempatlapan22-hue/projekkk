@@ -201,7 +201,6 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
 
   const linkIds = [parsed.data.linkUtamaId, parsed.data.linkCadangan2Id];
 
-  const now = new Date();
   for (const linkId of linkIds) {
     const [link] = await db
       .select()
@@ -210,12 +209,7 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
 
     if (!link) continue;
 
-    if (link.isReusable) {
-      await db
-        .update(showLinksTable)
-        .set({ usedAt: now })
-        .where(eq(showLinksTable.id, linkId));
-    } else {
+    if (!link.isReusable) {
       await db.delete(showLinksTable).where(eq(showLinksTable.id, linkId));
     }
   }
