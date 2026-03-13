@@ -22,7 +22,8 @@ export default function PlayerPage() {
   const [activeSession, setActiveSession] = useState<{ token: string, username: string } | null>(() => {
     const savedToken = sessionStorage.getItem("realtime48_activeToken");
     const savedUser = sessionStorage.getItem("realtime48_username");
-    return savedToken && savedUser ? { token: savedToken, username: savedUser } : null;
+    const savedSession = sessionStorage.getItem("realtime48_sessionId");
+    return savedToken && savedUser && savedSession ? { token: savedToken, username: savedUser } : null;
   });
 
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
@@ -81,6 +82,7 @@ export default function PlayerPage() {
     }
     sessionStorage.removeItem("realtime48_activeToken");
     sessionStorage.removeItem("realtime48_username");
+    sessionStorage.removeItem("realtime48_sessionId");
     setActiveSession(null);
   };
 

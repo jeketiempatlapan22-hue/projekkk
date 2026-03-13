@@ -298,10 +298,9 @@ export async function customFetch<T = unknown>(
   }
 
   if (!headers.has("x-session-id") && typeof sessionStorage !== "undefined") {
-    const activeToken = sessionStorage.getItem("realtime48_activeToken");
-    const deviceId = localStorage.getItem("realtime48_deviceId");
-    if (activeToken && deviceId) {
-      headers.set("x-session-id", `session_${activeToken}_${deviceId}`);
+    const sessionId = sessionStorage.getItem("realtime48_sessionId");
+    if (sessionId) {
+      headers.set("x-session-id", sessionId);
     }
   }
 

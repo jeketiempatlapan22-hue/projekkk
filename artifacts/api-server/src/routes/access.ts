@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import crypto from "crypto";
 import { db, tokensTable, userSessionsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import {
@@ -54,14 +55,14 @@ router.post("/access/validate", async (req, res): Promise<void> => {
   }
 
   const username = `user_${tokenCode.substring(0, 6)}`;
-  const sessionToken = `session_${tokenCode}_${deviceId}`;
+  const sessionToken = crypto.randomBytes(32).toString("hex");
 
   await db.insert(userSessionsTable).values({
     token: sessionToken,
     username,
     tokenCode,
     deviceId,
-  }).onConflictDoNothing();
+  });
 
   res.json(
     ValidateTokenResponse.parse({
