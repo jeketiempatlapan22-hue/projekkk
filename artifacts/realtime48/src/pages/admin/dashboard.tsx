@@ -16,7 +16,7 @@ import {
   useGetBlockedChatUsers, useUnblockChatUser, useAssignChatModerator, useGetChatModerators, useRemoveChatModerator,
   useGetLiveStatus, useToggleLive,
   useListShows, useCreateShow, useUpdateShow, useDeleteShow,
-  useCreateShowLink, useDeleteShowLink, useConsumeShowLinks,
+  useCreateShowLink, useDeleteShowLink, useCopyShowMessage,
   type StreamLinkLinkType, type TokenDurationType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -244,7 +244,7 @@ function ShowsTab() {
   const deleteMut = useDeleteShow();
   const createLinkMut = useCreateShowLink();
   const deleteLinkMut = useDeleteShowLink();
-  const consumeMut = useConsumeShowLinks();
+  const consumeMut = useCopyShowMessage();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);

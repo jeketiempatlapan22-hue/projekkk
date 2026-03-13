@@ -5,7 +5,7 @@ import { Card, Button, Badge, Dialog, Input, Select, Label } from "@/components/
 import { useToast } from "@/hooks/use-toast";
 import { 
   useListModTokens, useCreateModToken, useDeleteModToken,
-  useGetActiveShow, useConsumeShowLinks,
+  useGetActiveShow, useCopyShowMessage,
   type TokenDurationType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -74,7 +74,7 @@ export default function ModDashboard() {
 function SyncShowTab() {
   const { data: activeShow, refetch, isLoading } = useGetActiveShow();
   const { data: tokens } = useListModTokens();
-  const consumeMut = useConsumeShowLinks();
+  const consumeMut = useCopyShowMessage();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
