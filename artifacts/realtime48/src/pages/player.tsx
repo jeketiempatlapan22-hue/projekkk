@@ -10,6 +10,8 @@ import {
   useGetPlayerPlaylists, 
   useValidateToken, 
   useCheckChatModerator,
+  getGetPlayerPlaylistsQueryKey,
+  getCheckChatModeratorQueryKey,
   type StreamLink 
 } from "@workspace/api-client-react";
 
@@ -26,9 +28,10 @@ export default function PlayerPage() {
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
   const [activeLink, setActiveLink] = useState<StreamLink | null>(null);
 
-  const { data: playlists } = useGetPlayerPlaylists(activeSession ? undefined : { query: { enabled: false, queryKey: ["player-playlists-disabled"] as unknown as readonly unknown[] } });
+  const { data: playlists } = useGetPlayerPlaylists({ query: { queryKey: getGetPlayerPlaylistsQueryKey(), enabled: !!activeSession } });
   const validateMutation = useValidateToken();
-  const { data: modCheck } = useCheckChatModerator(activeSession?.username ?? "", activeSession ? undefined : { query: { enabled: false, queryKey: ["chat-mod-check-disabled"] as unknown as readonly unknown[] } });
+  const viewerUsername = activeSession?.username ?? "_";
+  const { data: modCheck } = useCheckChatModerator(viewerUsername, { query: { queryKey: getCheckChatModeratorQueryKey(viewerUsername), enabled: !!activeSession } });
   const chatRole = modCheck?.isModerator ? "moderator" : "viewer";
 
   const handleValidate = (e: React.FormEvent) => {

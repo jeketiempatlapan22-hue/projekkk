@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, tokensTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, tokensTable, userSessionsTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
 import {
   ValidateTokenBody,
   ValidateTokenResponse,
@@ -53,13 +53,21 @@ router.post("/access/validate", async (req, res): Promise<void> => {
     }
   }
 
-  const sessionId = `session_${tokenCode}_${deviceId}`;
+  const username = `user_${tokenCode.substring(0, 6)}`;
+  const sessionToken = `session_${tokenCode}_${deviceId}`;
+
+  await db.insert(userSessionsTable).values({
+    token: sessionToken,
+    username,
+    tokenCode,
+    deviceId,
+  }).onConflictDoNothing();
 
   res.json(
     ValidateTokenResponse.parse({
       valid: true,
-      sessionId,
-      username: `user_${tokenCode.substring(0, 6)}`,
+      sessionId: sessionToken,
+      username,
     })
   );
 });
@@ -84,6 +92,13 @@ router.post("/access/release", async (req, res): Promise<void> => {
       .set({ deviceId: null })
       .where(eq(tokensTable.id, token.id));
   }
+
+  await db.delete(userSessionsTable).where(
+    and(
+      eq(userSessionsTable.tokenCode, tokenCode),
+      eq(userSessionsTable.deviceId, deviceId ?? "")
+    )
+  );
 
   res.json(ReleaseTokenResponse.parse({ message: "Released" }));
 });
