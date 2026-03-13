@@ -249,3 +249,11 @@ export interface ChatModerator {
 export interface AssignChatModeratorRequest {
   username: string;
 }
+
+export type AdminLogout200 = {
+  message?: string;
+};
+
+export type ModLogout200 = {
+  message?: string;
+};

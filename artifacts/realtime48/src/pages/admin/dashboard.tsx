@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   Users, KeyRound, PlaySquare, MessageSquare, Settings, Copy, 
-  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert
+  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert, Pin
 } from "lucide-react";
 import { Card, Button, Badge, Table, Dialog, Input, Select, Label } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
@@ -104,7 +104,10 @@ function PlaylistsTab() {
   const { data: playlists } = useListPlaylists();
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
   const createMut = useCreatePlaylist();
+  const updateMut = useUpdatePlaylist();
   const deleteMut = useDeletePlaylist();
   const queryClient = useQueryClient();
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -113,6 +116,19 @@ function PlaylistsTab() {
     e.preventDefault();
     createMut.mutate({ data: { title: newTitle } }, {
       onSuccess: () => { setCreateOpen(false); setNewTitle(""); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const handleEditSave = () => {
+    if (editId === null) return;
+    updateMut.mutate({ id: editId, data: { title: editTitle } }, {
+      onSuccess: () => { setEditId(null); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const handleToggleLive = (id: number, currentLive: boolean) => {
+    updateMut.mutate({ id, data: { isLive: !currentLive } }, {
+      onSuccess: () => queryClient.invalidateQueries()
     });
   };
 
@@ -126,12 +142,28 @@ function PlaylistsTab() {
           <Card key={p.id} className="overflow-hidden transition-all hover:border-primary/50">
             <div className="p-6 flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expandedId === p.id ? null : p.id)}>
               <div className="flex items-center gap-4">
-                <h3 className="text-xl font-bold">{p.title}</h3>
+                {editId === p.id ? (
+                  <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                    <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} className="w-64" />
+                    <Button size="sm" onClick={handleEditSave} disabled={updateMut.isPending}>Save</Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditId(null)}>Cancel</Button>
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="text-xl font-bold">{p.title}</h3>
+                    <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={(e) => { e.stopPropagation(); setEditId(p.id); setEditTitle(p.title); }}>Edit</Button>
+                  </>
+                )}
                 {p.isLive && <Badge variant="destructive" className="animate-pulse">Live</Badge>}
               </div>
-              <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({id: p.id}, { onSuccess: () => queryClient.invalidateQueries()}) }}>
-                <Trash2 className="w-4 h-4 text-destructive" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant={p.isLive ? "destructive" : "default"} size="sm" onClick={(e) => { e.stopPropagation(); handleToggleLive(p.id, p.isLive); }} className="gap-1">
+                  <Power className="w-3 h-3" /> {p.isLive ? "Stop Live" : "Go Live"}
+                </Button>
+                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({id: p.id}, { onSuccess: () => queryClient.invalidateQueries()}) }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
             </div>
             {expandedId === p.id && (
               <div className="bg-black/30 p-6 border-t border-white/5">
@@ -365,13 +397,17 @@ function ModeratorsTab() {
 
 // CHAT MANAGER
 function ChatTab() {
+  const { data: chatState } = useGetChatMessages();
   const { data: blocked } = useGetBlockedChatUsers();
   const { data: chatMods } = useGetChatModerators();
   const queryClient = useQueryClient();
   const unblockMut = useUnblockChatUser();
   const assignModMut = useAssignChatModerator();
   const removeModMut = useRemoveChatModerator();
+  const deleteMsgMut = useDeleteChatMessage();
+  const pinMsgMut = usePinChatMessage();
   const [modUser, setModUser] = useState("");
+  const { toast } = useToast();
 
   const handleAssignMod = (e: React.FormEvent) => {
     e.preventDefault();
@@ -380,39 +416,80 @@ function ChatTab() {
     });
   };
 
+  const handleDeleteMsg = (id: number) => {
+    deleteMsgMut.mutate({ id }, { onSuccess: () => queryClient.invalidateQueries() });
+  };
+
+  const handlePinMsg = (id: number, isPinned: boolean) => {
+    pinMsgMut.mutate({ id, data: { isPinned } }, { onSuccess: () => queryClient.invalidateQueries() });
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div className="space-y-8">
       <Card className="p-6">
-        <h3 className="text-xl font-bold mb-6 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-orange-500"/> Blocked Users</h3>
-        <div className="space-y-3">
-          {blocked?.map(u => (
-            <div key={u.id} className="flex items-center justify-between p-3 rounded-lg bg-black/40 border border-white/5">
-              <div>
-                <p className="font-semibold text-white">{u.username}</p>
-                <p className="text-xs text-muted-foreground">Blocked by {u.blockedBy} on {formatDate(u.createdAt)}</p>
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-primary"/> Chat Messages</h3>
+        {chatState?.pinnedMessages && chatState.pinnedMessages.length > 0 && (
+          <div className="mb-4 p-3 rounded-lg bg-primary/10 border border-primary/20">
+            <p className="text-xs font-semibold text-primary mb-2">Pinned Messages</p>
+            {chatState.pinnedMessages.map(msg => (
+              <div key={`pin-${msg.id}`} className="flex items-center justify-between py-1">
+                <div className="text-sm"><span className="font-bold text-primary mr-2">{msg.username}</span><span className="text-white">{msg.message}</span></div>
+                <Button size="sm" variant="ghost" onClick={() => handlePinMsg(msg.id, false)} className="text-xs">Unpin</Button>
               </div>
-              <Button size="sm" variant="outline" onClick={() => unblockMut.mutate({data: {username: u.username}}, {onSuccess: ()=>queryClient.invalidateQueries()})}>Unblock</Button>
+            ))}
+          </div>
+        )}
+        <div className="max-h-[400px] overflow-y-auto space-y-2">
+          {chatState?.messages?.map(msg => (
+            <div key={msg.id} className="flex items-center justify-between p-2 rounded-lg bg-black/40 border border-white/5 group">
+              <div className="text-sm flex-1 min-w-0">
+                <span className="text-[10px] text-muted-foreground mr-2">{formatDate(msg.createdAt)}</span>
+                <span className="font-bold text-white mr-2">{msg.username}</span>
+                <span className="text-gray-300 break-words">{msg.message}</span>
+              </div>
+              <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Button size="icon" variant="ghost" title="Pin" onClick={() => handlePinMsg(msg.id, true)} className="h-7 w-7"><Pin className="w-3 h-3"/></Button>
+                <Button size="icon" variant="ghost" title="Delete" onClick={() => handleDeleteMsg(msg.id)} className="h-7 w-7 text-destructive"><Trash2 className="w-3 h-3"/></Button>
+              </div>
             </div>
           ))}
-          {blocked?.length === 0 && <p className="text-muted-foreground text-sm">No blocked users.</p>}
+          {(!chatState?.messages || chatState.messages.length === 0) && <p className="text-muted-foreground text-sm text-center py-4">No messages yet.</p>}
         </div>
       </Card>
 
-      <Card className="p-6">
-        <h3 className="text-xl font-bold mb-6 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-primary"/> Chat Moderators</h3>
-        <form onSubmit={handleAssignMod} className="flex gap-2 mb-6">
-          <Input placeholder="Enter username..." value={modUser} onChange={e=>setModUser(e.target.value)} required />
-          <Button type="submit" disabled={assignModMut.isPending}>Assign</Button>
-        </form>
-        <div className="space-y-3">
-          {chatMods?.map(m => (
-            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-black/40 border border-white/5">
-              <span className="font-semibold text-primary">{m.username}</span>
-              <Button size="icon" variant="ghost" onClick={() => removeModMut.mutate({id: m.id}, {onSuccess: ()=>queryClient.invalidateQueries()})}><Trash2 className="w-4 h-4 text-destructive"/></Button>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card className="p-6">
+          <h3 className="text-xl font-bold mb-6 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-orange-500"/> Blocked Users</h3>
+          <div className="space-y-3">
+            {blocked?.map(u => (
+              <div key={u.id} className="flex items-center justify-between p-3 rounded-lg bg-black/40 border border-white/5">
+                <div>
+                  <p className="font-semibold text-white">{u.username}</p>
+                  <p className="text-xs text-muted-foreground">Blocked by {u.blockedBy} on {formatDate(u.createdAt)}</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => unblockMut.mutate({data: {username: u.username}}, {onSuccess: ()=>queryClient.invalidateQueries()})}>Unblock</Button>
+              </div>
+            ))}
+            {blocked?.length === 0 && <p className="text-muted-foreground text-sm">No blocked users.</p>}
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-xl font-bold mb-6 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-primary"/> Chat Moderators</h3>
+          <form onSubmit={handleAssignMod} className="flex gap-2 mb-6">
+            <Input placeholder="Enter username..." value={modUser} onChange={e=>setModUser(e.target.value)} required />
+            <Button type="submit" disabled={assignModMut.isPending}>Assign</Button>
+          </form>
+          <div className="space-y-3">
+            {chatMods?.map(m => (
+              <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-black/40 border border-white/5">
+                <span className="font-semibold text-primary">{m.username}</span>
+                <Button size="icon" variant="ghost" onClick={() => removeModMut.mutate({id: m.id}, {onSuccess: ()=>queryClient.invalidateQueries()})}><Trash2 className="w-4 h-4 text-destructive"/></Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, chatMessagesTable, blockedChatUsersTable, chatModeratorsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
-import { requireAdmin, requireAdminOrMod } from "../middlewares/auth";
+import { requireAdmin, requireAdminOrMod, type AuthenticatedRequest } from "../middlewares/auth";
 import { broadcastMessage } from "../lib/websocket";
 import {
   GetChatMessagesResponse,
@@ -114,10 +114,12 @@ router.post("/chat/block", requireAdminOrMod, async (req, res): Promise<void> =>
     return;
   }
 
+  const user = (req as AuthenticatedRequest).user;
+
   try {
     await db.insert(blockedChatUsersTable).values({
       username: parsed.data.username,
-      blockedBy: parsed.data.blockedBy,
+      blockedBy: user.username,
     });
   } catch (e: unknown) {
     if (e instanceof Error && "code" in e && (e as Record<string, unknown>).code === "23505") {

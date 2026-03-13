@@ -28,6 +28,13 @@ export const AdminLoginResponse = zod.object({
 });
 
 /**
+ * @summary Admin logout
+ */
+export const AdminLogoutResponse = zod.object({
+  message: zod.string().optional(),
+});
+
+/**
  * @summary Moderator login
  */
 export const ModLoginBody = zod.object({
@@ -40,6 +47,13 @@ export const ModLoginResponse = zod.object({
   role: zod.string(),
   username: zod.string(),
   moderatorId: zod.number(),
+});
+
+/**
+ * @summary Moderator logout
+ */
+export const ModLogoutResponse = zod.object({
+  message: zod.string().optional(),
 });
 
 /**

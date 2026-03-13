@@ -51,10 +51,15 @@ export default function PlayerPage() {
   };
 
   const handleLogout = () => {
+    const activeToken = sessionStorage.getItem("realtime48_activeToken");
+    if (activeToken) {
+      const body = JSON.stringify({ tokenCode: activeToken, deviceId });
+      const blob = new Blob([body], { type: "application/json" });
+      navigator.sendBeacon("/api/access/release", blob);
+    }
     sessionStorage.removeItem("realtime48_activeToken");
     sessionStorage.removeItem("realtime48_username");
     setActiveSession(null);
-    window.location.reload(); // Quick reset to release token cleanly
   };
 
   if (!activeSession) {

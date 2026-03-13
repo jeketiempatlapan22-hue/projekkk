@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminLogout200,
   AssignChatModeratorRequest,
   AuthResponse,
   BlockChatUserRequest,
@@ -35,6 +36,7 @@ import type {
   LiveStatus,
   LoginRequest,
   ModAuthResponse,
+  ModLogout200,
   Moderator,
   ModeratorWithStats,
   PinMessageRequest,
@@ -223,6 +225,87 @@ export const useAdminLogin = <
 };
 
 /**
+ * @summary Admin logout
+ */
+export const getAdminLogoutUrl = () => {
+  return `/api/admin/logout`;
+};
+
+export const adminLogout = async (
+  options?: RequestInit,
+): Promise<AdminLogout200> => {
+  return customFetch<AdminLogout200>(getAdminLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["adminLogout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminLogout>>,
+    void
+  > = () => {
+    return adminLogout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminLogout>>
+>;
+
+export type AdminLogoutMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Admin logout
+ */
+export const useAdminLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminLogoutMutationOptions(options));
+};
+
+/**
  * @summary Moderator login
  */
 export const getModLoginUrl = () => {
@@ -306,6 +389,87 @@ export const useModLogin = <
   TContext
 > => {
   return useMutation(getModLoginMutationOptions(options));
+};
+
+/**
+ * @summary Moderator logout
+ */
+export const getModLogoutUrl = () => {
+  return `/api/mod/logout`;
+};
+
+export const modLogout = async (
+  options?: RequestInit,
+): Promise<ModLogout200> => {
+  return customFetch<ModLogout200>(getModLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getModLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof modLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof modLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["modLogout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof modLogout>>,
+    void
+  > = () => {
+    return modLogout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ModLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof modLogout>>
+>;
+
+export type ModLogoutMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Moderator logout
+ */
+export const useModLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof modLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof modLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getModLogoutMutationOptions(options));
 };
 
 /**
