@@ -957,6 +957,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
+  /shows/{id}/copy-message:
+    post:
+      operationId: copyShowMessage
+      tags: [shows]
+      summary: Consume links and copy formatted message
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumeShowLinksRequest"
+      responses:
+        "200":
+          description: Message copied and links consumed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
 components:
   securitySchemes:
     BearerAuth:

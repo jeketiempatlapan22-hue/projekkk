@@ -205,6 +205,7 @@ async function handleConsumeLinks(req: Request, res: Response): Promise<void> {
       .select()
       .from(showsTable)
       .where(eq(showsTable.isActive, true))
+      .orderBy(desc(showsTable.createdAt))
       .limit(1);
     if (!activeShow || activeShow.id !== params.data.id) {
       res.status(403).json({ error: "Moderators can only consume links from the active show" });
@@ -214,16 +215,26 @@ async function handleConsumeLinks(req: Request, res: Response): Promise<void> {
 
   const linkIds = [parsed.data.linkUtamaId, parsed.data.linkCadangan2Id];
 
+  const links = [];
   for (const linkId of linkIds) {
     const [link] = await db
       .select()
       .from(showLinksTable)
-      .where(and(eq(showLinksTable.id, linkId), eq(showLinksTable.showId, params.data.id)));
+      .where(and(
+        eq(showLinksTable.id, linkId),
+        eq(showLinksTable.showId, params.data.id),
+        isNull(showLinksTable.usedAt)
+      ));
+    if (!link) {
+      res.status(409).json({ error: "One or more links are no longer available" });
+      return;
+    }
+    links.push(link);
+  }
 
-    if (!link) continue;
-
+  for (const link of links) {
     if (!link.isReusable) {
-      await db.delete(showLinksTable).where(eq(showLinksTable.id, linkId));
+      await db.delete(showLinksTable).where(eq(showLinksTable.id, link.id));
     }
   }
 

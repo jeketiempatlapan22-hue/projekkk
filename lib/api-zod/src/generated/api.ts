@@ -645,3 +645,19 @@ export const ConsumeShowLinksBody = zod.object({
 export const ConsumeShowLinksResponse = zod.object({
   message: zod.string(),
 });
+
+/**
+ * @summary Consume links and copy formatted message
+ */
+export const CopyShowMessageParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CopyShowMessageBody = zod.object({
+  linkUtamaId: zod.number(),
+  linkCadangan2Id: zod.number(),
+});
+
+export const CopyShowMessageResponse = zod.object({
+  message: zod.string(),
+});

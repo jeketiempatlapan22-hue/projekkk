@@ -4129,3 +4129,90 @@ export const useConsumeShowLinks = <
 > => {
   return useMutation(getConsumeShowLinksMutationOptions(options));
 };
+
+/**
+ * @summary Consume links and copy formatted message
+ */
+export const getCopyShowMessageUrl = (id: number) => {
+  return `/api/shows/${id}/copy-message`;
+};
+
+export const copyShowMessage = async (
+  id: number,
+  consumeShowLinksRequest: ConsumeShowLinksRequest,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getCopyShowMessageUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(consumeShowLinksRequest),
+  });
+};
+
+export const getCopyShowMessageMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof copyShowMessage>>,
+    TError,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof copyShowMessage>>,
+  TError,
+  { id: number; data: BodyType<ConsumeShowLinksRequest> },
+  TContext
+> => {
+  const mutationKey = ["copyShowMessage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof copyShowMessage>>,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return copyShowMessage(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CopyShowMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof copyShowMessage>>
+>;
+export type CopyShowMessageMutationBody = BodyType<ConsumeShowLinksRequest>;
+export type CopyShowMessageMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Consume links and copy formatted message
+ */
+export const useCopyShowMessage = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof copyShowMessage>>,
+    TError,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof copyShowMessage>>,
+  TError,
+  { id: number; data: BodyType<ConsumeShowLinksRequest> },
+  TContext
+> => {
+  return useMutation(getCopyShowMessageMutationOptions(options));
+};
