@@ -316,8 +316,8 @@ function ShowsTab() {
     const token = tokens?.find(t => t.id === parseInt(selectedTokenId));
     if (!show || !token) return;
 
-    const availUtama = show.links.filter(l => l.type === "utama" && !l.isUsed);
-    const availCad2 = show.links.filter(l => l.type === "cadangan2" && !l.isUsed);
+    const availUtama = show.links.filter(l => l.type === "utama" && !l.usedAt);
+    const availCad2 = show.links.filter(l => l.type === "cadangan2" && !l.usedAt);
     const linkUtama = availUtama[0];
     const linkCad2 = availCad2[0];
 
@@ -356,13 +356,15 @@ Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGu
 
 Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
 
-    navigator.clipboard.writeText(message);
-    toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
-
     consumeMut.mutate({ id: copyShowId, data: { linkUtamaId: linkUtama.id, linkCadangan2Id: linkCad2.id } }, {
       onSuccess: () => {
+        navigator.clipboard.writeText(message);
+        toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
         queryClient.invalidateQueries();
         setCopyOpen(false);
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Gagal mengonsumsi link. Coba lagi.", variant: "destructive" });
       }
     });
   };
@@ -416,7 +418,7 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
                       <Badge variant="outline" className="uppercase text-[10px] shrink-0">{link.type}</Badge>
                       <span className="text-sm truncate text-white/80">{link.url}</span>
                       {link.isReusable && <Badge variant="success" className="text-[9px] shrink-0">Reusable</Badge>}
-                      {link.isUsed && <Badge variant="destructive" className="text-[9px] shrink-0">Used</Badge>}
+                      {link.usedAt && <Badge variant="destructive" className="text-[9px] shrink-0">Used</Badge>}
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => deleteLinkMut.mutate({ id: link.id }, { onSuccess: () => queryClient.invalidateQueries() })}>
                       <Trash2 className="w-4 h-4 text-destructive"/>
@@ -498,8 +500,8 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
             {selectedToken && (
               <div className="bg-black/40 border border-white/10 rounded-xl p-4 text-sm whitespace-pre-wrap font-mono text-white/80 max-h-[400px] overflow-y-auto">
                 {(() => {
-                  const availUtama = copyShow.links.filter(l => l.type === "utama" && !l.isUsed);
-                  const availCad2 = copyShow.links.filter(l => l.type === "cadangan2" && !l.isUsed);
+                  const availUtama = copyShow.links.filter(l => l.type === "utama" && !l.usedAt);
+                  const availCad2 = copyShow.links.filter(l => l.type === "cadangan2" && !l.usedAt);
                   const linkUtama = availUtama[0];
                   const linkCad2 = availCad2[0];
                   const tokenUrl = `${getBaseUrl()}/?token=${selectedToken.tokenCode}`;

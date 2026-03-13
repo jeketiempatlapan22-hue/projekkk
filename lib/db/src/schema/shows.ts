@@ -17,7 +17,7 @@ export const showLinksTable = pgTable("show_links", {
   type: text("type").notNull(),
   url: text("url").notNull(),
   isReusable: boolean("is_reusable").notNull().default(false),
-  isUsed: boolean("is_used").notNull().default(false),
+  usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

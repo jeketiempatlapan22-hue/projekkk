@@ -1471,8 +1471,10 @@ components:
           type: string
         isReusable:
           type: boolean
-        isUsed:
-          type: boolean
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -1482,7 +1484,6 @@ components:
         - type
         - url
         - isReusable
-        - isUsed
         - createdAt
 
     CreateShowRequest:

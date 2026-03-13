@@ -275,7 +275,7 @@ export interface ShowLink {
   type: ShowLinkType;
   url: string;
   isReusable: boolean;
-  isUsed: boolean;
+  usedAt?: string | null;
   createdAt: string;
 }
 

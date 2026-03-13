@@ -85,8 +85,9 @@ function SyncShowTab() {
   const handleCopy = () => {
     if (!activeShow || !latestToken) return;
 
-    const availUtama = activeShow.links?.filter((l: any) => l.type === "utama" && !l.isUsed) || [];
-    const availCad2 = activeShow.links?.filter((l: any) => l.type === "cadangan2" && !l.isUsed) || [];
+    const links = activeShow.links ?? [];
+    const availUtama = links.filter(l => l.type === "utama" && !l.usedAt);
+    const availCad2 = links.filter(l => l.type === "cadangan2" && !l.usedAt);
     const linkUtama = availUtama[0];
     const linkCad2 = availCad2[0];
 
@@ -96,7 +97,7 @@ function SyncShowTab() {
     }
 
     const tokenUrl = `${getBaseUrl()}/?token=${latestToken.tokenCode}`;
-    const year = activeShow.replayDate ? (activeShow.replayDate as string).match(/\d{4}/)?.[0] || "2026" : "2026";
+    const year = activeShow.replayDate ? activeShow.replayDate.match(/\d{4}/)?.[0] || "2026" : "2026";
 
     const message = `Akses tanggal : ${activeShow.accessDate} jam : ${activeShow.accessTime} WIB
 
@@ -125,11 +126,15 @@ Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGu
 
 Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
 
-    navigator.clipboard.writeText(message);
-    toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
-
     consumeMut.mutate({ id: activeShow.id, data: { linkUtamaId: linkUtama.id, linkCadangan2Id: linkCad2.id } }, {
-      onSuccess: () => queryClient.invalidateQueries()
+      onSuccess: () => {
+        navigator.clipboard.writeText(message);
+        toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
+        queryClient.invalidateQueries();
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Gagal mengonsumsi link. Coba lagi.", variant: "destructive" });
+      }
     });
   };
 
@@ -162,8 +167,8 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
           </div>
           <div className="p-6 space-y-4">
             <div className="text-sm space-y-2">
-              <div><span className="text-muted-foreground">Link Utama tersedia:</span> <span className="text-white">{activeShow.links?.filter((l: any) => l.type === "utama" && !l.isUsed).length || 0}</span></div>
-              <div><span className="text-muted-foreground">Link Cadangan 2 tersedia:</span> <span className="text-white">{activeShow.links?.filter((l: any) => l.type === "cadangan2" && !l.isUsed).length || 0}</span></div>
+              <div><span className="text-muted-foreground">Link Utama tersedia:</span> <span className="text-white">{activeShow.links?.filter(l => l.type === "utama" && !l.usedAt).length || 0}</span></div>
+              <div><span className="text-muted-foreground">Link Cadangan 2 tersedia:</span> <span className="text-white">{activeShow.links?.filter(l => l.type === "cadangan2" && !l.usedAt).length || 0}</span></div>
               {latestToken && <div><span className="text-muted-foreground">Token Anda (Cadangan 1):</span> <span className="text-accent font-mono">{latestToken.tokenCode}</span></div>}
             </div>
 

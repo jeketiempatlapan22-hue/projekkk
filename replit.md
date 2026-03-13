@@ -43,7 +43,7 @@ artifacts-monorepo/
 - **stream_links** - Video sources per playlist (M3U8/HLS, Cloudflare Stream, slug URL, YouTube)
 - **tokens** - Access tokens with code, duration type, public/individual, device binding, expiry, block status
 - **shows** - Show definitions with name, accessDate, accessTime, replayDate, replayLink, isActive
-- **show_links** - Show streaming links: type ('utama'|'cadangan2'), url, isReusable, isUsed; non-reusable links deleted on consume
+- **show_links** - Show streaming links: type ('utama'|'cadangan2'), url, isReusable, usedAt (nullable timestamp); non-reusable links deleted on consume
 - **chat_messages** - Live chat messages with username, content
 - **chat_pins** - Pinned chat messages (references chat_messages, cascade delete)
 - **blocked_chat_users** - Blocked chat users by username

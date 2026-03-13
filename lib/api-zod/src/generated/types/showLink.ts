@@ -13,6 +13,6 @@ export interface ShowLink {
   type: ShowLinkType;
   url: string;
   isReusable: boolean;
-  isUsed: boolean;
+  usedAt?: Date | null;
   createdAt: Date;
 }

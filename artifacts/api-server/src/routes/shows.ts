@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, showsTable, showLinksTable } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull } from "drizzle-orm";
 import { requireAdmin, requireAdminOrMod } from "../middlewares/auth";
 import {
   CreateShowBody,
@@ -127,7 +127,7 @@ router.get("/shows/active", requireAdminOrMod, async (_req, res): Promise<void> 
   const links = await db
     .select()
     .from(showLinksTable)
-    .where(and(eq(showLinksTable.showId, show.id), eq(showLinksTable.isUsed, false)))
+    .where(and(eq(showLinksTable.showId, show.id), isNull(showLinksTable.usedAt)))
     .orderBy(showLinksTable.createdAt);
 
   res.json({ ...show, links });
@@ -201,6 +201,7 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
 
   const linkIds = [parsed.data.linkUtamaId, parsed.data.linkCadangan2Id];
 
+  const now = new Date();
   for (const linkId of linkIds) {
     const [link] = await db
       .select()
@@ -212,7 +213,7 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
     if (link.isReusable) {
       await db
         .update(showLinksTable)
-        .set({ isUsed: false })
+        .set({ usedAt: now })
         .where(eq(showLinksTable.id, linkId));
     } else {
       await db.delete(showLinksTable).where(eq(showLinksTable.id, linkId));
