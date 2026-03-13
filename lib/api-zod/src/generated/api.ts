@@ -483,3 +483,165 @@ export const AssignChatModeratorBody = zod.object({
 export const RemoveChatModeratorParams = zod.object({
   id: zod.coerce.number(),
 });
+
+/**
+ * @summary List all shows
+ */
+export const ListShowsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  accessDate: zod.string(),
+  accessTime: zod.string(),
+  replayDate: zod.string().nullish(),
+  replayLink: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.date(),
+  links: zod.array(
+    zod.object({
+      id: zod.number(),
+      showId: zod.number(),
+      type: zod.enum(["utama", "cadangan2"]),
+      url: zod.string(),
+      isReusable: zod.boolean(),
+      isUsed: zod.boolean(),
+      createdAt: zod.date(),
+    }),
+  ),
+});
+export const ListShowsResponse = zod.array(ListShowsResponseItem);
+
+/**
+ * @summary Create a show
+ */
+export const CreateShowBody = zod.object({
+  name: zod.string(),
+  accessDate: zod.string(),
+  accessTime: zod.string(),
+  replayDate: zod.string().optional(),
+  replayLink: zod.string().optional(),
+  isActive: zod.boolean().optional(),
+});
+
+/**
+ * @summary Get active show with available links
+ */
+export const GetActiveShowResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  accessDate: zod.string(),
+  accessTime: zod.string(),
+  replayDate: zod.string().nullish(),
+  replayLink: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.date(),
+  links: zod.array(
+    zod.object({
+      id: zod.number(),
+      showId: zod.number(),
+      type: zod.enum(["utama", "cadangan2"]),
+      url: zod.string(),
+      isReusable: zod.boolean(),
+      isUsed: zod.boolean(),
+      createdAt: zod.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Update a show
+ */
+export const UpdateShowParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateShowBody = zod.object({
+  name: zod.string().optional(),
+  accessDate: zod.string().optional(),
+  accessTime: zod.string().optional(),
+  replayDate: zod.string().optional(),
+  replayLink: zod.string().optional(),
+  isActive: zod.boolean().optional(),
+});
+
+export const UpdateShowResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  accessDate: zod.string(),
+  accessTime: zod.string(),
+  replayDate: zod.string().nullish(),
+  replayLink: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.date(),
+  links: zod.array(
+    zod.object({
+      id: zod.number(),
+      showId: zod.number(),
+      type: zod.enum(["utama", "cadangan2"]),
+      url: zod.string(),
+      isReusable: zod.boolean(),
+      isUsed: zod.boolean(),
+      createdAt: zod.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a show
+ */
+export const DeleteShowParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List links for a show
+ */
+export const ListShowLinksParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListShowLinksResponseItem = zod.object({
+  id: zod.number(),
+  showId: zod.number(),
+  type: zod.enum(["utama", "cadangan2"]),
+  url: zod.string(),
+  isReusable: zod.boolean(),
+  isUsed: zod.boolean(),
+  createdAt: zod.date(),
+});
+export const ListShowLinksResponse = zod.array(ListShowLinksResponseItem);
+
+/**
+ * @summary Add a link to a show
+ */
+export const CreateShowLinkParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CreateShowLinkBody = zod.object({
+  type: zod.enum(["utama", "cadangan2"]),
+  url: zod.string(),
+  isReusable: zod.boolean().optional(),
+});
+
+/**
+ * @summary Delete a show link
+ */
+export const DeleteShowLinkParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Mark links as used and delete non-reusable ones
+ */
+export const ConsumeShowLinksParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ConsumeShowLinksBody = zod.object({
+  linkUtamaId: zod.number(),
+  linkCadangan2Id: zod.number(),
+});
+
+export const ConsumeShowLinksResponse = zod.object({
+  message: zod.string(),
+});

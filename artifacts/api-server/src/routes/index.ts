@@ -7,6 +7,7 @@ import accessRouter from "./access";
 import chatRouter from "./chat";
 import moderatorsRouter from "./moderators";
 import playerRouter from "./player";
+import showsRouter from "./shows";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(accessRouter);
 router.use(chatRouter);
 router.use(moderatorsRouter);
 router.use(playerRouter);
+router.use(showsRouter);
 
 export default router;

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   Users, KeyRound, PlaySquare, MessageSquare, Settings, Copy, 
-  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert, Pin
+  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert, Pin, Tv, Check, RefreshCw
 } from "lucide-react";
 import { Card, Button, Badge, Table, Dialog, Input, Select, Label } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +15,8 @@ import {
   useGetChatMessages, useDeleteChatMessage, usePinChatMessage, 
   useGetBlockedChatUsers, useUnblockChatUser, useAssignChatModerator, useGetChatModerators, useRemoveChatModerator,
   useGetLiveStatus, useToggleLive,
+  useListShows, useCreateShow, useUpdateShow, useDeleteShow,
+  useCreateShowLink, useDeleteShowLink, useConsumeShowLinks,
   type StreamLinkLinkType, type TokenDurationType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -43,7 +45,8 @@ export default function AdminDashboard() {
         <nav className="flex-1 p-4 space-y-1">
           {[
             { id: "playlists", label: "Playlist Manager", icon: PlaySquare },
-            { id: "tokens", label: "Show Manager", icon: KeyRound },
+            { id: "shows", label: "Show Manager", icon: Tv },
+            { id: "tokens", label: "Token Manager", icon: KeyRound },
             { id: "moderators", label: "Mod Manager", icon: Users },
             { id: "chat", label: "Chat Manager", icon: MessageSquare },
           ].map(tab => (
@@ -70,6 +73,7 @@ export default function AdminDashboard() {
         </header>
         <main className="flex-1 overflow-y-auto p-8">
           {activeTab === "playlists" && <PlaylistsTab />}
+          {activeTab === "shows" && <ShowsTab />}
           {activeTab === "tokens" && <TokensTab />}
           {activeTab === "moderators" && <ModeratorsTab />}
           {activeTab === "chat" && <ChatTab />}
@@ -225,6 +229,326 @@ function LinksManager({ playlistId }: { playlistId: number }) {
         <Input placeholder="Stream URL" value={url} onChange={e=>setUrl(e.target.value)} required className="flex-1" />
         <Button type="submit" disabled={createMut.isPending}>Add Link</Button>
       </form>
+    </div>
+  );
+}
+
+// SHOWS
+function ShowsTab() {
+  const { data: shows } = useListShows();
+  const { data: tokens } = useListTokens();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const createMut = useCreateShow();
+  const updateMut = useUpdateShow();
+  const deleteMut = useDeleteShow();
+  const createLinkMut = useCreateShowLink();
+  const deleteLinkMut = useDeleteShowLink();
+  const consumeMut = useConsumeShowLinks();
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [copyShowId, setCopyShowId] = useState<number | null>(null);
+  const [selectedTokenId, setSelectedTokenId] = useState<string>("");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [linkType, setLinkType] = useState<"utama" | "cadangan2">("utama");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkReusable, setLinkReusable] = useState(false);
+
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    createMut.mutate({
+      data: {
+        name: fd.get("name") as string,
+        accessDate: fd.get("accessDate") as string,
+        accessTime: fd.get("accessTime") as string,
+        replayDate: (fd.get("replayDate") as string) || undefined,
+        replayLink: (fd.get("replayLink") as string) || undefined,
+        isActive: fd.get("isActive") === "on",
+      }
+    }, {
+      onSuccess: () => { setCreateOpen(false); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const handleEdit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (editId === null) return;
+    const fd = new FormData(e.currentTarget);
+    updateMut.mutate({
+      id: editId,
+      data: {
+        name: fd.get("name") as string,
+        accessDate: fd.get("accessDate") as string,
+        accessTime: fd.get("accessTime") as string,
+        replayDate: (fd.get("replayDate") as string) || undefined,
+        replayLink: (fd.get("replayLink") as string) || undefined,
+        isActive: fd.get("isActive") === "on",
+      }
+    }, {
+      onSuccess: () => { setEditId(null); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const handleAddLink = (showId: number, e: React.FormEvent) => {
+    e.preventDefault();
+    createLinkMut.mutate({ id: showId, data: { type: linkType, url: linkUrl, isReusable: linkReusable } }, {
+      onSuccess: () => { setLinkUrl(""); setLinkReusable(false); queryClient.invalidateQueries(); }
+    });
+  };
+
+  const openCopyDialog = (showId: number) => {
+    setCopyShowId(showId);
+    setSelectedTokenId("");
+    setCopyOpen(true);
+  };
+
+  const getBaseUrl = () => {
+    const host = window.location.origin;
+    return host;
+  };
+
+  const handleCopyMessage = () => {
+    if (!copyShowId || !selectedTokenId) return;
+    const show = shows?.find(s => s.id === copyShowId);
+    const token = tokens?.find(t => t.id === parseInt(selectedTokenId));
+    if (!show || !token) return;
+
+    const availUtama = show.links.filter(l => l.type === "utama" && !l.isUsed);
+    const availCad2 = show.links.filter(l => l.type === "cadangan2" && !l.isUsed);
+    const linkUtama = availUtama[0];
+    const linkCad2 = availCad2[0];
+
+    if (!linkUtama || !linkCad2) {
+      toast({ title: "Error", description: "Tidak ada link utama atau cadangan2 yang tersedia", variant: "destructive" });
+      return;
+    }
+
+    const tokenUrl = `${getBaseUrl()}/?token=${token.tokenCode}`;
+    const year = show.replayDate ? show.replayDate.match(/\d{4}/)?.[0] || "2026" : "2026";
+
+    const message = `Akses tanggal : ${show.accessDate} jam : ${show.accessTime} WIB
+
+📢 AKSES LIVE STREAMING pada LINK UTAMA,LINK CADANGAN Dan REPLAY :
+
+1️⃣ Link Utama: 🔗
+
+${linkUtama.url}
+
+2⃣ Link Cadangan 1 : 🔗
+
+${tokenUrl}
+
+3️⃣ Link Cadangan 2 : 🔗
+
+${linkCad2.url}
+
+🔗Replay ${year} : ${show.replayLink || "-"}
+🗝️ Sandi : ${token.tokenCode}
+
+⚠️ PENTING UNTUK DIPERHATIKAN:
+1 Akun = 1 Device/browser : Jangan login di dua perangkat bersamaan.
+Waktu Akses: Disarankan masuk website saat live sudah dimulai (Cek info terbaru di saluran).
+Browser: Gunakan Chrome atau Opera untuk pengalaman terbaik.
+Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGuard.
+
+Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
+
+    navigator.clipboard.writeText(message);
+    toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
+
+    consumeMut.mutate({ id: copyShowId, data: { linkUtamaId: linkUtama.id, linkCadangan2Id: linkCad2.id } }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries();
+        setCopyOpen(false);
+      }
+    });
+  };
+
+  const activeTokens = tokens?.filter(t => !t.isBlocked) || [];
+
+  const editShow = editId !== null ? shows?.find(s => s.id === editId) : null;
+  const copyShow = copyShowId !== null ? shows?.find(s => s.id === copyShowId) : null;
+  const selectedToken = selectedTokenId ? tokens?.find(t => t.id === parseInt(selectedTokenId)) : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <p className="text-muted-foreground">Kelola show dan template pesan streaming.</p>
+        <Button onClick={() => setCreateOpen(true)} className="gap-2"><Plus className="w-4 h-4"/> New Show</Button>
+      </div>
+
+      <div className="grid gap-4">
+        {shows?.map(show => (
+          <Card key={show.id} className="overflow-hidden transition-all hover:border-primary/50">
+            <div className="p-6 flex items-center justify-between cursor-pointer" onClick={() => setExpandedId(expandedId === show.id ? null : show.id)}>
+              <div className="flex items-center gap-4">
+                <h3 className="text-xl font-bold">{show.name}</h3>
+                {show.isActive && <Badge variant="destructive" className="animate-pulse">Active</Badge>}
+                <span className="text-sm text-muted-foreground">{show.accessDate} • {show.accessTime} WIB</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" onClick={(e) => { e.stopPropagation(); openCopyDialog(show.id); }} className="gap-1">
+                  <Copy className="w-3 h-3"/> Copy Pesan
+                </Button>
+                <Button variant={show.isActive ? "destructive" : "default"} size="sm" onClick={(e) => { e.stopPropagation(); updateMut.mutate({ id: show.id, data: { isActive: !show.isActive } }, { onSuccess: () => queryClient.invalidateQueries() }); }} className="gap-1">
+                  <Power className="w-3 h-3"/> {show.isActive ? "Nonaktifkan" : "Aktifkan"}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setEditId(show.id); }}>Edit</Button>
+                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); deleteMut.mutate({ id: show.id }, { onSuccess: () => queryClient.invalidateQueries() }); }}>
+                  <Trash2 className="w-4 h-4 text-destructive"/>
+                </Button>
+              </div>
+            </div>
+            {expandedId === show.id && (
+              <div className="bg-black/30 p-6 border-t border-white/5 space-y-4">
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div><span className="text-muted-foreground">Replay Date:</span> <span className="text-white">{show.replayDate || "-"}</span></div>
+                  <div><span className="text-muted-foreground">Replay Link:</span> <span className="text-white break-all">{show.replayLink || "-"}</span></div>
+                </div>
+
+                <h4 className="font-semibold text-muted-foreground uppercase text-xs tracking-wider mt-4">Link Streaming</h4>
+                {show.links.map(link => (
+                  <div key={link.id} className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5">
+                    <div className="flex items-center gap-3 overflow-hidden flex-1">
+                      <Badge variant="outline" className="uppercase text-[10px] shrink-0">{link.type}</Badge>
+                      <span className="text-sm truncate text-white/80">{link.url}</span>
+                      {link.isReusable && <Badge variant="success" className="text-[9px] shrink-0">Reusable</Badge>}
+                      {link.isUsed && <Badge variant="destructive" className="text-[9px] shrink-0">Used</Badge>}
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={() => deleteLinkMut.mutate({ id: link.id }, { onSuccess: () => queryClient.invalidateQueries() })}>
+                      <Trash2 className="w-4 h-4 text-destructive"/>
+                    </Button>
+                  </div>
+                ))}
+                <form onSubmit={(e) => handleAddLink(show.id, e)} className="flex gap-2 items-end pt-2">
+                  <Select value={linkType} onChange={e => setLinkType(e.target.value as "utama" | "cadangan2")} className="w-40">
+                    <option value="utama">Link Utama</option>
+                    <option value="cadangan2">Cadangan 2</option>
+                  </Select>
+                  <Input placeholder="URL streaming" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} required className="flex-1" />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input type="checkbox" id={`reusable-${show.id}`} checked={linkReusable} onChange={e => setLinkReusable(e.target.checked)} className="w-4 h-4 accent-primary" />
+                    <label htmlFor={`reusable-${show.id}`} className="text-xs text-muted-foreground whitespace-nowrap">Reusable</label>
+                  </div>
+                  <Button type="submit" disabled={createLinkMut.isPending}>Add</Button>
+                </form>
+              </div>
+            )}
+          </Card>
+        ))}
+        {(!shows || shows.length === 0) && <p className="text-muted-foreground text-sm text-center py-8">Belum ada show.</p>}
+      </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen} title="Create New Show">
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div><Label className="mb-2 block text-sm">Nama Show</Label><Input name="name" required /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><Label className="mb-2 block text-sm">Tanggal Akses</Label><Input name="accessDate" placeholder="13 Maret 2026" required /></div>
+            <div><Label className="mb-2 block text-sm">Jam (WIB)</Label><Input name="accessTime" placeholder="20.00" required /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><Label className="mb-2 block text-sm">Tanggal Replay</Label><Input name="replayDate" placeholder="14 Maret 2026" /></div>
+            <div><Label className="mb-2 block text-sm">Link Replay</Label><Input name="replayLink" placeholder="https://..." /></div>
+          </div>
+          <div className="flex items-center gap-3 p-4 bg-white/5 rounded-xl border border-white/5">
+            <input type="checkbox" name="isActive" id="showActive" className="w-5 h-5 accent-primary" />
+            <div><Label htmlFor="showActive" className="font-semibold block">Set as Active Show</Label><p className="text-xs text-muted-foreground">Show ini akan jadi show aktif saat ini.</p></div>
+          </div>
+          <Button type="submit" className="w-full" disabled={createMut.isPending}>Create Show</Button>
+        </form>
+      </Dialog>
+
+      <Dialog open={editId !== null} onOpenChange={() => setEditId(null)} title="Edit Show">
+        {editShow && (
+          <form onSubmit={handleEdit} className="space-y-4">
+            <div><Label className="mb-2 block text-sm">Nama Show</Label><Input name="name" defaultValue={editShow.name} required /></div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label className="mb-2 block text-sm">Tanggal Akses</Label><Input name="accessDate" defaultValue={editShow.accessDate} required /></div>
+              <div><Label className="mb-2 block text-sm">Jam (WIB)</Label><Input name="accessTime" defaultValue={editShow.accessTime} required /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label className="mb-2 block text-sm">Tanggal Replay</Label><Input name="replayDate" defaultValue={editShow.replayDate || ""} /></div>
+              <div><Label className="mb-2 block text-sm">Link Replay</Label><Input name="replayLink" defaultValue={editShow.replayLink || ""} /></div>
+            </div>
+            <div className="flex items-center gap-3 p-4 bg-white/5 rounded-xl border border-white/5">
+              <input type="checkbox" name="isActive" id="editShowActive" defaultChecked={editShow.isActive} className="w-5 h-5 accent-primary" />
+              <div><Label htmlFor="editShowActive" className="font-semibold block">Active Show</Label></div>
+            </div>
+            <Button type="submit" className="w-full" disabled={updateMut.isPending}>Save Changes</Button>
+          </form>
+        )}
+      </Dialog>
+
+      <Dialog open={copyOpen} onOpenChange={setCopyOpen} title="Copy Pesan Show">
+        {copyShow && (
+          <div className="space-y-4">
+            <div>
+              <Label className="mb-2 block text-sm">Pilih Token untuk Link Cadangan 1 & Sandi</Label>
+              <Select value={selectedTokenId} onChange={e => setSelectedTokenId(e.target.value)}>
+                <option value="">-- Pilih Token --</option>
+                {activeTokens.map(t => (
+                  <option key={t.id} value={t.id.toString()}>{t.tokenCode} ({t.durationType}{t.isPublic ? " • PUBLIC" : ""})</option>
+                ))}
+              </Select>
+            </div>
+
+            {selectedToken && (
+              <div className="bg-black/40 border border-white/10 rounded-xl p-4 text-sm whitespace-pre-wrap font-mono text-white/80 max-h-[400px] overflow-y-auto">
+                {(() => {
+                  const availUtama = copyShow.links.filter(l => l.type === "utama" && !l.isUsed);
+                  const availCad2 = copyShow.links.filter(l => l.type === "cadangan2" && !l.isUsed);
+                  const linkUtama = availUtama[0];
+                  const linkCad2 = availCad2[0];
+                  const tokenUrl = `${getBaseUrl()}/?token=${selectedToken.tokenCode}`;
+                  const year = copyShow.replayDate ? copyShow.replayDate.match(/\d{4}/)?.[0] || "2026" : "2026";
+
+                  if (!linkUtama || !linkCad2) {
+                    return <p className="text-destructive">Tidak ada link utama atau cadangan2 yang tersedia!</p>;
+                  }
+
+                  return `Akses tanggal : ${copyShow.accessDate} jam : ${copyShow.accessTime} WIB
+
+📢 AKSES LIVE STREAMING pada LINK UTAMA,LINK CADANGAN Dan REPLAY :
+
+1️⃣ Link Utama: 🔗
+
+${linkUtama.url}
+
+2⃣ Link Cadangan 1 : 🔗
+
+${tokenUrl}
+
+3️⃣ Link Cadangan 2 : 🔗
+
+${linkCad2.url}
+
+🔗Replay ${year} : ${copyShow.replayLink || "-"}
+🗝️ Sandi : ${selectedToken.tokenCode}
+
+⚠️ PENTING UNTUK DIPERHATIKAN:
+1 Akun = 1 Device/browser : Jangan login di dua perangkat bersamaan.
+Waktu Akses: Disarankan masuk website saat live sudah dimulai (Cek info terbaru di saluran).
+Browser: Gunakan Chrome atau Opera untuk pengalaman terbaik.
+Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGuard.
+
+Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
+                })()}
+              </div>
+            )}
+
+            <Button
+              className="w-full gap-2"
+              disabled={!selectedTokenId || consumeMut.isPending}
+              onClick={handleCopyMessage}
+            >
+              <Copy className="w-4 h-4"/> Salin Pesan & Gunakan Link
+            </Button>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

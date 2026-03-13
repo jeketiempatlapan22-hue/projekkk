@@ -21,6 +21,8 @@ tags:
     description: Moderator management
   - name: player
     description: Player/viewer endpoints
+  - name: shows
+    description: Show management
 
 paths:
   /healthz:
@@ -764,6 +766,197 @@ paths:
         "204":
           description: Removed
 
+  /shows:
+    get:
+      operationId: listShows
+      tags: [shows]
+      summary: List all shows
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: List of shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShowWithLinks"
+    post:
+      operationId: createShow
+      tags: [shows]
+      summary: Create a show
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShowRequest"
+      responses:
+        "201":
+          description: Show created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowWithLinks"
+
+  /shows/active:
+    get:
+      operationId: getActiveShow
+      tags: [shows]
+      summary: Get active show with available links
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Active show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowWithLinks"
+        "404":
+          description: No active show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /shows/{id}:
+    put:
+      operationId: updateShow
+      tags: [shows]
+      summary: Update a show
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShowRequest"
+      responses:
+        "200":
+          description: Show updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowWithLinks"
+    delete:
+      operationId: deleteShow
+      tags: [shows]
+      summary: Delete a show
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /shows/{id}/links:
+    get:
+      operationId: listShowLinks
+      tags: [shows]
+      summary: List links for a show
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of show links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShowLink"
+    post:
+      operationId: createShowLink
+      tags: [shows]
+      summary: Add a link to a show
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShowLinkRequest"
+      responses:
+        "201":
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowLink"
+
+  /show-links/{id}:
+    delete:
+      operationId: deleteShowLink
+      tags: [shows]
+      summary: Delete a show link
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /shows/{id}/consume-links:
+    post:
+      operationId: consumeShowLinks
+      tags: [shows]
+      summary: Mark links as used and delete non-reusable ones
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumeShowLinksRequest"
+      responses:
+        "200":
+          description: Links consumed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1230,3 +1423,125 @@ components:
           type: string
       required:
         - username
+
+    ShowWithLinks:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        accessDate:
+          type: string
+        accessTime:
+          type: string
+        replayDate:
+          type: ["string", "null"]
+        replayLink:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShowLink"
+      required:
+        - id
+        - name
+        - accessDate
+        - accessTime
+        - isActive
+        - createdAt
+        - links
+
+    ShowLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        showId:
+          type: integer
+        type:
+          type: string
+          enum: [utama, cadangan2]
+        url:
+          type: string
+        isReusable:
+          type: boolean
+        isUsed:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - showId
+        - type
+        - url
+        - isReusable
+        - isUsed
+        - createdAt
+
+    CreateShowRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        accessDate:
+          type: string
+        accessTime:
+          type: string
+        replayDate:
+          type: string
+        replayLink:
+          type: string
+        isActive:
+          type: boolean
+      required:
+        - name
+        - accessDate
+        - accessTime
+
+    UpdateShowRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        accessDate:
+          type: string
+        accessTime:
+          type: string
+        replayDate:
+          type: string
+        replayLink:
+          type: string
+        isActive:
+          type: boolean
+
+    CreateShowLinkRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [utama, cadangan2]
+        url:
+          type: string
+        isReusable:
+          type: boolean
+      required:
+        - type
+        - url
+
+    ConsumeShowLinksRequest:
+      type: object
+      properties:
+        linkUtamaId:
+          type: integer
+        linkCadangan2Id:
+          type: integer
+      required:
+        - linkUtamaId
+        - linkCadangan2Id

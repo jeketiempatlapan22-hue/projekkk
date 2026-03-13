@@ -37,11 +37,13 @@ artifacts-monorepo/
 └── package.json
 ```
 
-## Database Schema (12 tables)
+## Database Schema (14 tables)
 
 - **playlists** - Stream playlists with name, description, active status
 - **stream_links** - Video sources per playlist (M3U8/HLS, Cloudflare Stream, slug URL, YouTube)
 - **tokens** - Access tokens with code, duration type, public/individual, device binding, expiry, block status
+- **shows** - Show definitions with name, accessDate, accessTime, replayDate, replayLink, isActive
+- **show_links** - Show streaming links: type ('utama'|'cadangan2'), url, isReusable, isUsed; non-reusable links deleted on consume
 - **chat_messages** - Live chat messages with username, content
 - **chat_pins** - Pinned chat messages (references chat_messages, cascade delete)
 - **blocked_chat_users** - Blocked chat users by username
@@ -101,6 +103,14 @@ artifacts-monorepo/
 - `DELETE /api/moderators/:id` - Delete moderator
 - `GET/POST /api/chat/moderators` - Chat moderator assignments
 
+### Shows
+- `GET/POST /api/shows` - List/create shows (admin)
+- `PUT/DELETE /api/shows/:id` - Update/delete show (admin)
+- `GET/POST /api/shows/:id/links` - List/add show links (admin)
+- `DELETE /api/show-links/:id` - Delete show link (admin)
+- `GET /api/shows/active` - Get active show with unused links (admin/mod)
+- `POST /api/shows/:id/consume-links` - Mark links used, delete non-reusable (admin/mod)
+
 ### Player
 - `GET /api/player/playlist` - Get active playlist for viewers
 - `GET /api/player/links/:playlistId` - Get stream links for viewers
@@ -111,6 +121,7 @@ artifacts-monorepo/
 - **Chat**: Auto-resets at 00:00 WIB (UTC+7); WebSocket broadcast for real-time updates; pin/unpin/block/delete
 - **Auth**: Admin via env vars, moderators via DB with scrypt password hashing
 - **Video**: Supports M3U8/HLS, Cloudflare Stream, slug URL, YouTube formats
+- **Show System**: Create shows with access dates, streaming links (utama/cadangan2), one-time-use link consumption, formatted message copy for distribution
 - **Theme**: Dark blue-black with cyan accents (admin), purple accents (moderator)
 
 ## Environment Variables

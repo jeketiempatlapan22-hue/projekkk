@@ -27,9 +27,12 @@ import type {
   ChatModerator,
   ChatState,
   CheckChatModerator200,
+  ConsumeShowLinksRequest,
   CreateModTokenRequest,
   CreateModeratorRequest,
   CreatePlaylistRequest,
+  CreateShowLinkRequest,
+  CreateShowRequest,
   CreateStreamLinkRequest,
   CreateTokenRequest,
   ErrorResponse,
@@ -47,12 +50,15 @@ import type {
   SendMessageRequest,
   SetDisplayNameRequest,
   SetDisplayNameResponse,
+  ShowLink,
+  ShowWithLinks,
   StreamLink,
   SuccessResponse,
   ToggleLiveRequest,
   Token,
   UnblockChatUserRequest,
   UpdatePlaylistRequest,
+  UpdateShowRequest,
   ValidateTokenRequest,
   ValidateTokenResponse,
 } from "./api.schemas";
@@ -3378,4 +3384,748 @@ export const useRemoveChatModerator = <
   TContext
 > => {
   return useMutation(getRemoveChatModeratorMutationOptions(options));
+};
+
+/**
+ * @summary List all shows
+ */
+export const getListShowsUrl = () => {
+  return `/api/shows`;
+};
+
+export const listShows = async (
+  options?: RequestInit,
+): Promise<ShowWithLinks[]> => {
+  return customFetch<ShowWithLinks[]>(getListShowsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListShowsQueryKey = () => {
+  return [`/api/shows`] as const;
+};
+
+export const getListShowsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listShows>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listShows>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListShowsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listShows>>> = ({
+    signal,
+  }) => listShows({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listShows>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListShowsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listShows>>
+>;
+export type ListShowsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all shows
+ */
+
+export function useListShows<
+  TData = Awaited<ReturnType<typeof listShows>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listShows>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListShowsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a show
+ */
+export const getCreateShowUrl = () => {
+  return `/api/shows`;
+};
+
+export const createShow = async (
+  createShowRequest: CreateShowRequest,
+  options?: RequestInit,
+): Promise<ShowWithLinks> => {
+  return customFetch<ShowWithLinks>(getCreateShowUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createShowRequest),
+  });
+};
+
+export const getCreateShowMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createShow>>,
+    TError,
+    { data: BodyType<CreateShowRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createShow>>,
+  TError,
+  { data: BodyType<CreateShowRequest> },
+  TContext
+> => {
+  const mutationKey = ["createShow"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createShow>>,
+    { data: BodyType<CreateShowRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createShow(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateShowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createShow>>
+>;
+export type CreateShowMutationBody = BodyType<CreateShowRequest>;
+export type CreateShowMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a show
+ */
+export const useCreateShow = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createShow>>,
+    TError,
+    { data: BodyType<CreateShowRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createShow>>,
+  TError,
+  { data: BodyType<CreateShowRequest> },
+  TContext
+> => {
+  return useMutation(getCreateShowMutationOptions(options));
+};
+
+/**
+ * @summary Get active show with available links
+ */
+export const getGetActiveShowUrl = () => {
+  return `/api/shows/active`;
+};
+
+export const getActiveShow = async (
+  options?: RequestInit,
+): Promise<ShowWithLinks> => {
+  return customFetch<ShowWithLinks>(getGetActiveShowUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetActiveShowQueryKey = () => {
+  return [`/api/shows/active`] as const;
+};
+
+export const getGetActiveShowQueryOptions = <
+  TData = Awaited<ReturnType<typeof getActiveShow>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getActiveShow>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetActiveShowQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getActiveShow>>> = ({
+    signal,
+  }) => getActiveShow({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getActiveShow>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetActiveShowQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getActiveShow>>
+>;
+export type GetActiveShowQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get active show with available links
+ */
+
+export function useGetActiveShow<
+  TData = Awaited<ReturnType<typeof getActiveShow>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getActiveShow>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetActiveShowQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update a show
+ */
+export const getUpdateShowUrl = (id: number) => {
+  return `/api/shows/${id}`;
+};
+
+export const updateShow = async (
+  id: number,
+  updateShowRequest: UpdateShowRequest,
+  options?: RequestInit,
+): Promise<ShowWithLinks> => {
+  return customFetch<ShowWithLinks>(getUpdateShowUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateShowRequest),
+  });
+};
+
+export const getUpdateShowMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateShow>>,
+    TError,
+    { id: number; data: BodyType<UpdateShowRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateShow>>,
+  TError,
+  { id: number; data: BodyType<UpdateShowRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateShow"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateShow>>,
+    { id: number; data: BodyType<UpdateShowRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateShow(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateShowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateShow>>
+>;
+export type UpdateShowMutationBody = BodyType<UpdateShowRequest>;
+export type UpdateShowMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a show
+ */
+export const useUpdateShow = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateShow>>,
+    TError,
+    { id: number; data: BodyType<UpdateShowRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateShow>>,
+  TError,
+  { id: number; data: BodyType<UpdateShowRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateShowMutationOptions(options));
+};
+
+/**
+ * @summary Delete a show
+ */
+export const getDeleteShowUrl = (id: number) => {
+  return `/api/shows/${id}`;
+};
+
+export const deleteShow = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteShowUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteShowMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShow>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteShow>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteShow"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteShow>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteShow(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteShowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteShow>>
+>;
+
+export type DeleteShowMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a show
+ */
+export const useDeleteShow = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShow>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteShow>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteShowMutationOptions(options));
+};
+
+/**
+ * @summary List links for a show
+ */
+export const getListShowLinksUrl = (id: number) => {
+  return `/api/shows/${id}/links`;
+};
+
+export const listShowLinks = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ShowLink[]> => {
+  return customFetch<ShowLink[]>(getListShowLinksUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListShowLinksQueryKey = (id: number) => {
+  return [`/api/shows/${id}/links`] as const;
+};
+
+export const getListShowLinksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listShowLinks>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listShowLinks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListShowLinksQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listShowLinks>>> = ({
+    signal,
+  }) => listShowLinks(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listShowLinks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListShowLinksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listShowLinks>>
+>;
+export type ListShowLinksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List links for a show
+ */
+
+export function useListShowLinks<
+  TData = Awaited<ReturnType<typeof listShowLinks>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listShowLinks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListShowLinksQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a link to a show
+ */
+export const getCreateShowLinkUrl = (id: number) => {
+  return `/api/shows/${id}/links`;
+};
+
+export const createShowLink = async (
+  id: number,
+  createShowLinkRequest: CreateShowLinkRequest,
+  options?: RequestInit,
+): Promise<ShowLink> => {
+  return customFetch<ShowLink>(getCreateShowLinkUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createShowLinkRequest),
+  });
+};
+
+export const getCreateShowLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createShowLink>>,
+    TError,
+    { id: number; data: BodyType<CreateShowLinkRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createShowLink>>,
+  TError,
+  { id: number; data: BodyType<CreateShowLinkRequest> },
+  TContext
+> => {
+  const mutationKey = ["createShowLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createShowLink>>,
+    { id: number; data: BodyType<CreateShowLinkRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createShowLink(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateShowLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createShowLink>>
+>;
+export type CreateShowLinkMutationBody = BodyType<CreateShowLinkRequest>;
+export type CreateShowLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a link to a show
+ */
+export const useCreateShowLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createShowLink>>,
+    TError,
+    { id: number; data: BodyType<CreateShowLinkRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createShowLink>>,
+  TError,
+  { id: number; data: BodyType<CreateShowLinkRequest> },
+  TContext
+> => {
+  return useMutation(getCreateShowLinkMutationOptions(options));
+};
+
+/**
+ * @summary Delete a show link
+ */
+export const getDeleteShowLinkUrl = (id: number) => {
+  return `/api/show-links/${id}`;
+};
+
+export const deleteShowLink = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteShowLinkUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteShowLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShowLink>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteShowLink>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteShowLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteShowLink>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteShowLink(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteShowLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteShowLink>>
+>;
+
+export type DeleteShowLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a show link
+ */
+export const useDeleteShowLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteShowLink>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteShowLink>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteShowLinkMutationOptions(options));
+};
+
+/**
+ * @summary Mark links as used and delete non-reusable ones
+ */
+export const getConsumeShowLinksUrl = (id: number) => {
+  return `/api/shows/${id}/consume-links`;
+};
+
+export const consumeShowLinks = async (
+  id: number,
+  consumeShowLinksRequest: ConsumeShowLinksRequest,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getConsumeShowLinksUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(consumeShowLinksRequest),
+  });
+};
+
+export const getConsumeShowLinksMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof consumeShowLinks>>,
+    TError,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof consumeShowLinks>>,
+  TError,
+  { id: number; data: BodyType<ConsumeShowLinksRequest> },
+  TContext
+> => {
+  const mutationKey = ["consumeShowLinks"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof consumeShowLinks>>,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return consumeShowLinks(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConsumeShowLinksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof consumeShowLinks>>
+>;
+export type ConsumeShowLinksMutationBody = BodyType<ConsumeShowLinksRequest>;
+export type ConsumeShowLinksMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark links as used and delete non-reusable ones
+ */
+export const useConsumeShowLinks = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof consumeShowLinks>>,
+    TError,
+    { id: number; data: BodyType<ConsumeShowLinksRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof consumeShowLinks>>,
+  TError,
+  { id: number; data: BodyType<ConsumeShowLinksRequest> },
+  TContext
+> => {
+  return useMutation(getConsumeShowLinksMutationOptions(options));
 };

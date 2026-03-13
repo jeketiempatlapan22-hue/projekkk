@@ -262,6 +262,74 @@ export interface AssignChatModeratorRequest {
   username: string;
 }
 
+export type ShowLinkType = (typeof ShowLinkType)[keyof typeof ShowLinkType];
+
+export const ShowLinkType = {
+  utama: "utama",
+  cadangan2: "cadangan2",
+} as const;
+
+export interface ShowLink {
+  id: number;
+  showId: number;
+  type: ShowLinkType;
+  url: string;
+  isReusable: boolean;
+  isUsed: boolean;
+  createdAt: string;
+}
+
+export interface ShowWithLinks {
+  id: number;
+  name: string;
+  accessDate: string;
+  accessTime: string;
+  /** @nullable */
+  replayDate?: string | null;
+  /** @nullable */
+  replayLink?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  links: ShowLink[];
+}
+
+export interface CreateShowRequest {
+  name: string;
+  accessDate: string;
+  accessTime: string;
+  replayDate?: string;
+  replayLink?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateShowRequest {
+  name?: string;
+  accessDate?: string;
+  accessTime?: string;
+  replayDate?: string;
+  replayLink?: string;
+  isActive?: boolean;
+}
+
+export type CreateShowLinkRequestType =
+  (typeof CreateShowLinkRequestType)[keyof typeof CreateShowLinkRequestType];
+
+export const CreateShowLinkRequestType = {
+  utama: "utama",
+  cadangan2: "cadangan2",
+} as const;
+
+export interface CreateShowLinkRequest {
+  type: CreateShowLinkRequestType;
+  url: string;
+  isReusable?: boolean;
+}
+
+export interface ConsumeShowLinksRequest {
+  linkUtamaId: number;
+  linkCadangan2Id: number;
+}
+
 export type AdminLogout200 = {
   message?: string;
 };

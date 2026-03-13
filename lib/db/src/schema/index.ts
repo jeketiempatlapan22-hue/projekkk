@@ -8,3 +8,4 @@ export * from "./chat-moderators";
 export * from "./settings";
 export * from "./sessions";
 export * from "./chat-pins";
+export * from "./shows";

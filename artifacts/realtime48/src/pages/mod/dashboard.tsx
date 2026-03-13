@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { KeyRound, MessageSquare, Plus, Trash2, Copy, LogOut } from "lucide-react";
+import { KeyRound, MessageSquare, Plus, Trash2, Copy, LogOut, Tv, RefreshCw } from "lucide-react";
 import { Card, Button, Badge, Dialog, Input, Select, Label } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
 import { 
   useListModTokens, useCreateModToken, useDeleteModToken,
+  useGetActiveShow, useConsumeShowLinks,
   type TokenDurationType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ export default function ModDashboard() {
         <nav className="flex-1 p-4 space-x-2 md:space-x-0 md:space-y-1 flex md:flex-col overflow-x-auto">
           {[
             { id: "tokens", label: "My Tokens", icon: KeyRound },
+            { id: "sync", label: "Sync Show", icon: Tv },
             { id: "chat", label: "Chat Moderation", icon: MessageSquare },
           ].map(tab => (
             <button
@@ -57,6 +59,7 @@ export default function ModDashboard() {
         </header>
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
           {activeTab === "tokens" && <ModTokensTab />}
+          {activeTab === "sync" && <SyncShowTab />}
           {activeTab === "chat" && (
             <div className="max-w-2xl mx-auto h-[700px]">
               <LiveChat username={username} role="moderator" />
@@ -64,6 +67,116 @@ export default function ModDashboard() {
           )}
         </main>
       </div>
+    </div>
+  );
+}
+
+function SyncShowTab() {
+  const { data: activeShow, refetch, isLoading } = useGetActiveShow();
+  const { data: tokens } = useListModTokens();
+  const consumeMut = useConsumeShowLinks();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const getBaseUrl = () => window.location.origin;
+
+  const latestToken = tokens && tokens.length > 0 ? tokens[tokens.length - 1] : null;
+
+  const handleCopy = () => {
+    if (!activeShow || !latestToken) return;
+
+    const availUtama = activeShow.links?.filter((l: any) => l.type === "utama" && !l.isUsed) || [];
+    const availCad2 = activeShow.links?.filter((l: any) => l.type === "cadangan2" && !l.isUsed) || [];
+    const linkUtama = availUtama[0];
+    const linkCad2 = availCad2[0];
+
+    if (!linkUtama || !linkCad2) {
+      toast({ title: "Error", description: "Tidak ada link streaming yang tersedia", variant: "destructive" });
+      return;
+    }
+
+    const tokenUrl = `${getBaseUrl()}/?token=${latestToken.tokenCode}`;
+    const year = activeShow.replayDate ? (activeShow.replayDate as string).match(/\d{4}/)?.[0] || "2026" : "2026";
+
+    const message = `Akses tanggal : ${activeShow.accessDate} jam : ${activeShow.accessTime} WIB
+
+📢 AKSES LIVE STREAMING pada LINK UTAMA,LINK CADANGAN Dan REPLAY :
+
+1️⃣ Link Utama: 🔗
+
+${linkUtama.url}
+
+2⃣ Link Cadangan 1 : 🔗
+
+${tokenUrl}
+
+3️⃣ Link Cadangan 2 : 🔗
+
+${linkCad2.url}
+
+🔗Replay ${year} : ${activeShow.replayLink || "-"}
+🗝️ Sandi : ${latestToken.tokenCode}
+
+⚠️ PENTING UNTUK DIPERHATIKAN:
+1 Akun = 1 Device/browser : Jangan login di dua perangkat bersamaan.
+Waktu Akses: Disarankan masuk website saat live sudah dimulai (Cek info terbaru di saluran).
+Browser: Gunakan Chrome atau Opera untuk pengalaman terbaik.
+Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGuard.
+
+Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
+
+    navigator.clipboard.writeText(message);
+    toast({ title: "Berhasil!", description: "Pesan berhasil disalin ke clipboard." });
+
+    consumeMut.mutate({ id: activeShow.id, data: { linkUtamaId: linkUtama.id, linkCadangan2Id: linkCad2.id } }, {
+      onSuccess: () => queryClient.invalidateQueries()
+    });
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div className="flex justify-between items-center">
+        <p className="text-muted-foreground">Sinkronkan show aktif dan salin pesan terformat.</p>
+        <Button variant="outline" onClick={() => refetch()} className="gap-2" disabled={isLoading}>
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}/> Sync
+        </Button>
+      </div>
+
+      {!activeShow ? (
+        <Card className="p-8 text-center">
+          <Tv className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">Tidak ada show aktif saat ini.</p>
+          <p className="text-xs text-muted-foreground mt-2">Tekan Sync untuk memperbarui.</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="p-6 border-b border-white/5">
+            <div className="flex items-center gap-3 mb-2">
+              <h3 className="text-xl font-bold">{activeShow.name}</h3>
+              <Badge variant="destructive" className="animate-pulse">Active</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">{activeShow.accessDate} • {activeShow.accessTime} WIB</p>
+            {!latestToken && (
+              <p className="text-sm text-orange-400 mt-2">Anda belum membuat token. Buat token terlebih dahulu di tab My Tokens.</p>
+            )}
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="text-sm space-y-2">
+              <div><span className="text-muted-foreground">Link Utama tersedia:</span> <span className="text-white">{activeShow.links?.filter((l: any) => l.type === "utama" && !l.isUsed).length || 0}</span></div>
+              <div><span className="text-muted-foreground">Link Cadangan 2 tersedia:</span> <span className="text-white">{activeShow.links?.filter((l: any) => l.type === "cadangan2" && !l.isUsed).length || 0}</span></div>
+              {latestToken && <div><span className="text-muted-foreground">Token Anda (Cadangan 1):</span> <span className="text-accent font-mono">{latestToken.tokenCode}</span></div>}
+            </div>
+
+            <Button
+              className="w-full gap-2 bg-accent hover:bg-accent/90"
+              disabled={!latestToken || consumeMut.isPending}
+              onClick={handleCopy}
+            >
+              <Copy className="w-4 h-4"/> Salin Pesan
+            </Button>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
