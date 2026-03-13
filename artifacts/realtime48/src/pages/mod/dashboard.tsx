@@ -58,7 +58,7 @@ export default function ModDashboard() {
           {activeTab === "tokens" && <ModTokensTab />}
           {activeTab === "chat" && (
             <div className="max-w-2xl mx-auto h-[700px]">
-              <LiveChat username={username} isModOrAdmin={true} />
+              <LiveChat username={username} role="moderator" />
             </div>
           )}
         </main>

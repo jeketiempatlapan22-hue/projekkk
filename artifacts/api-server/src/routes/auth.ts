@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, moderatorsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { verifyAdmin, verifyPassword, createSession } from "../lib/auth";
+import { verifyAdmin, verifyPassword, createSession, removeSession, getSession } from "../lib/auth";
 import {
   AdminLoginBody,
   AdminLoginResponse,
@@ -61,6 +61,22 @@ router.post("/mod/login", async (req, res): Promise<void> => {
       moderatorId: moderator.id,
     })
   );
+});
+
+router.post("/admin/logout", async (req, res): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    removeSession(authHeader.substring(7));
+  }
+  res.json({ message: "Logged out" });
+});
+
+router.post("/mod/logout", async (req, res): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    removeSession(authHeader.substring(7));
+  }
+  res.json({ message: "Logged out" });
 });
 
 export default router;

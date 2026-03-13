@@ -32,18 +32,11 @@ export function VideoPlayer({ link }: VideoPlayerProps) {
         />
       ) : (
         <ReactPlayer
-          url={link.url}
+          src={link.url}
           width="100%"
           height="100%"
           controls
           playing
-          config={{
-            file: {
-              attributes: {
-                style: { width: "100%", height: "100%", objectFit: "contain" }
-              }
-            }
-          }}
         />
       )}
     </div>

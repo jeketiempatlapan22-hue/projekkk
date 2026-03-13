@@ -56,8 +56,8 @@ router.post("/moderators", requireAdmin, async (req, res): Promise<void> => {
       username: mod.username,
       createdAt: mod.createdAt,
     });
-  } catch (e: any) {
-    if (e.code === "23505") {
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e && (e as Record<string, unknown>).code === "23505") {
       res.status(400).json({ error: "Username sudah digunakan" });
       return;
     }

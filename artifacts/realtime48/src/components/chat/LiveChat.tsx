@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Send, Pin, Trash2, ShieldBan } from "lucide-react";
+import { Send, Pin, Trash2, ShieldBan, X } from "lucide-react";
 import { formatTimeOnly } from "@/lib/utils";
 import { 
   useGetChatMessages, 
@@ -14,15 +14,16 @@ import { useToast } from "@/hooks/use-toast";
 
 interface LiveChatProps {
   username: string;
-  isModOrAdmin?: boolean;
+  role?: "admin" | "moderator" | "viewer";
 }
 
-export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
+export function LiveChat({ username, role = "viewer" }: LiveChatProps) {
   const [message, setMessage] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const canModerate = role === "admin" || role === "moderator";
+  const canPin = role === "admin";
   
-  // Enable websocket live updates
   useChatWebsocket();
 
   const { data: chatState, isLoading } = useGetChatMessages();
@@ -31,7 +32,6 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
   const pinMutation = usePinChatMessage();
   const blockMutation = useBlockChatUser();
 
-  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -74,7 +74,6 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
         <Badge variant="outline" className="text-xs text-muted-foreground">{chatState?.messages?.length || 0} msgs</Badge>
       </div>
 
-      {/* Pinned Messages */}
       {chatState?.pinnedMessages && chatState.pinnedMessages.length > 0 && (
         <div className="bg-primary/10 border-b border-primary/20 p-3 space-y-2">
           {chatState.pinnedMessages.map(msg => (
@@ -84,7 +83,7 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
                 <span className="font-semibold text-primary mr-2">{msg.username}</span>
                 <span className="text-white break-words">{msg.message}</span>
               </div>
-              {isModOrAdmin && (
+              {canPin && (
                 <button onClick={() => handlePin(msg.id, false)} className="ml-auto text-muted-foreground hover:text-white">
                   <X className="w-3 h-3" />
                 </button>
@@ -94,7 +93,6 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
         </div>
       )}
 
-      {/* Chat Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
         {isLoading ? (
           <div className="text-center text-muted-foreground text-sm py-10">Loading chat...</div>
@@ -111,10 +109,11 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
                 </div>
               </div>
               
-              {/* Mod Actions */}
-              {isModOrAdmin && (
+              {canModerate && (
                 <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 flex gap-1 bg-black/50 rounded-md p-1 backdrop-blur-sm transition-opacity">
-                  <button title="Pin" onClick={() => handlePin(msg.id, true)} className="p-1 text-muted-foreground hover:text-primary"><Pin className="w-3 h-3"/></button>
+                  {canPin && (
+                    <button title="Pin" onClick={() => handlePin(msg.id, true)} className="p-1 text-muted-foreground hover:text-primary"><Pin className="w-3 h-3"/></button>
+                  )}
                   <button title="Delete" onClick={() => handleDelete(msg.id)} className="p-1 text-muted-foreground hover:text-destructive"><Trash2 className="w-3 h-3"/></button>
                   <button title="Block User" onClick={() => handleBlock(msg.username)} className="p-1 text-muted-foreground hover:text-orange-500"><ShieldBan className="w-3 h-3"/></button>
                 </div>
@@ -124,7 +123,6 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
         )}
       </div>
 
-      {/* Input Area */}
       <div className="p-4 border-t border-white/5 bg-black/20">
         <form onSubmit={handleSend} className="flex gap-2">
           <Input 
@@ -143,6 +141,3 @@ export function LiveChat({ username, isModOrAdmin = false }: LiveChatProps) {
     </div>
   );
 }
-
-// Need to import X for the pin removal
-import { X } from "lucide-react";

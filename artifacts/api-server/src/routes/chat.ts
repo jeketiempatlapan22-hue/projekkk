@@ -119,8 +119,8 @@ router.post("/chat/block", requireAdminOrMod, async (req, res): Promise<void> =>
       username: parsed.data.username,
       blockedBy: parsed.data.blockedBy,
     });
-  } catch (e: any) {
-    if (e.code === "23505") {
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e && (e as Record<string, unknown>).code === "23505") {
       res.status(200).json({ message: "User already blocked" });
       return;
     }
@@ -167,8 +167,8 @@ router.post("/chat/moderators", requireAdmin, async (req, res): Promise<void> =>
       .values({ username: parsed.data.username })
       .returning();
     res.status(201).json(GetChatModeratorsResponse.parse([mod])[0]);
-  } catch (e: any) {
-    if (e.code === "23505") {
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e && (e as Record<string, unknown>).code === "23505") {
       res.status(200).json({ message: "Already a chat moderator" });
       return;
     }

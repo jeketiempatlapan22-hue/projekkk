@@ -25,7 +25,7 @@ export default function PlayerPage() {
   const [activePlaylistId, setActivePlaylistId] = useState<number | null>(null);
   const [activeLink, setActiveLink] = useState<StreamLink | null>(null);
 
-  const { data: playlists } = useGetPlayerPlaylists({ query: { enabled: !!activeSession } });
+  const { data: playlists } = useGetPlayerPlaylists(activeSession ? undefined : { query: { enabled: false, queryKey: ["player-playlists-disabled"] as unknown as readonly unknown[] } });
   const validateMutation = useValidateToken();
 
   const handleValidate = (e: React.FormEvent) => {
@@ -154,7 +154,7 @@ export default function PlayerPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <LiveChat username={activeSession.username} isModOrAdmin={false} />
+          <LiveChat username={activeSession.username} role="viewer" />
         </div>
       </main>
     </div>

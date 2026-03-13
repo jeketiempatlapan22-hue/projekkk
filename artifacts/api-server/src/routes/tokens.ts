@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, tokensTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
-import { requireAdmin, requireModerator } from "../middlewares/auth";
+import { requireAdmin, requireModerator, type AuthenticatedRequest } from "../middlewares/auth";
 import { generateTokenCode } from "../lib/auth";
 import {
   ListTokensResponse,
@@ -44,10 +44,10 @@ function computeExpiry(durationType: string): Date | null {
   }
 }
 
-function tokenToResponse(token: any) {
+function tokenToResponse(token: Record<string, unknown>) {
   return {
     ...token,
-    accessUrl: buildAccessUrl(token.tokenCode),
+    accessUrl: buildAccessUrl(token.tokenCode as string),
   };
 }
 
@@ -144,7 +144,7 @@ router.patch("/tokens/:id/reset", requireAdmin, async (req, res): Promise<void> 
 });
 
 router.get("/mod/tokens", requireModerator, async (req, res): Promise<void> => {
-  const user = (req as any).user;
+  const user = (req as AuthenticatedRequest).user;
   const tokens = await db
     .select()
     .from(tokensTable)
@@ -161,7 +161,7 @@ router.post("/mod/tokens", requireModerator, async (req, res): Promise<void> => 
     return;
   }
 
-  const user = (req as any).user;
+  const user = (req as AuthenticatedRequest).user;
   const count = parsed.data.count || 1;
   const tokens = [];
 
@@ -190,7 +190,7 @@ router.delete("/mod/tokens/:id", requireModerator, async (req, res): Promise<voi
     return;
   }
 
-  const user = (req as any).user;
+  const user = (req as AuthenticatedRequest).user;
   await db
     .delete(tokensTable)
     .where(and(eq(tokensTable.id, params.data.id), eq(tokensTable.createdBy, user.username)));

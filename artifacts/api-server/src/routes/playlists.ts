@@ -50,7 +50,7 @@ router.patch("/playlists/:id", requireAdmin, async (req, res): Promise<void> => 
     return;
   }
 
-  const updateData: any = {};
+  const updateData: Partial<{ title: string; isLive: boolean; position: number }> = {};
   if (parsed.data.title !== undefined) updateData.title = parsed.data.title;
   if (parsed.data.isLive !== undefined) updateData.isLive = parsed.data.isLive;
   if (parsed.data.position !== undefined) updateData.position = parsed.data.position;

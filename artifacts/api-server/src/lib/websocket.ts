@@ -11,7 +11,7 @@ export function setupWebSocket(server: Server): void {
   });
 }
 
-export function broadcastMessage(data: any): void {
+export function broadcastMessage(data: Record<string, unknown>): void {
   if (!wss) return;
   const payload = JSON.stringify(data);
   wss.clients.forEach((client) => {
