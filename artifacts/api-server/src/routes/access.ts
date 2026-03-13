@@ -84,6 +84,12 @@ router.put("/access/display-name", requireViewer, async (req, res): Promise<void
   }
 
   const viewer = (req as ViewerRequest).viewer;
+
+  if (viewer.displayName) {
+    res.status(400).json({ error: "Nama sudah diatur dan tidak dapat diubah" });
+    return;
+  }
+
   const displayName = parsed.data.displayName.trim();
 
   if (!/^[a-zA-Z0-9\s_]+$/.test(displayName)) {
