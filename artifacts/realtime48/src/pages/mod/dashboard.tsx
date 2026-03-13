@@ -181,7 +181,7 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
               const year = activeShow.replayDate ? activeShow.replayDate.match(/\d{4}/)?.[0] || "2026" : "2026";
               return (
                 <div className="bg-black/40 border border-white/10 rounded-xl p-4 text-xs whitespace-pre-wrap font-mono text-white/80 max-h-[300px] overflow-y-auto">
-                  {`Akses tanggal : ${activeShow.accessDate} jam : ${activeShow.accessTime} WIB\n\n📢 AKSES LIVE STREAMING...\n1️⃣ Link Utama: ${linkUtama.url}\n2⃣ Link Cadangan 1: ${tokenUrl}\n3️⃣ Link Cadangan 2: ${linkCad2.url}\n🔗Replay ${year}: ${activeShow.replayLink || "-"}\n🗝️ Sandi: ${latestToken.tokenCode}\n⚠️ PENTING...`}
+                  {`Akses tanggal : ${activeShow.accessDate} jam : ${activeShow.accessTime} WIB\n\n📢 AKSES LIVE STREAMING pada LINK UTAMA,LINK CADANGAN Dan REPLAY :\n\n1️⃣ Link Utama: 🔗\n\n${linkUtama.url}\n\n2⃣ Link Cadangan 1 : 🔗\n\n${tokenUrl}\n\n3️⃣ Link Cadangan 2 : 🔗\n\n${linkCad2.url}\n\n🔗Replay ${year} : ${activeShow.replayLink || "-"}\n🗝️ Sandi : ${latestToken.tokenCode}\n\n⚠️ PENTING UNTUK DIPERHATIKAN:\n1 Akun = 1 Device/browser : Jangan login di dua perangkat bersamaan.\nWaktu Akses: Disarankan masuk website saat live sudah dimulai (Cek info terbaru di saluran).\nBrowser: Gunakan Chrome atau Opera untuk pengalaman terbaik.\nKendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGuard.\n\nJika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`}
                 </div>
               );
             })()}

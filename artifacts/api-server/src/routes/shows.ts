@@ -215,27 +215,36 @@ async function handleConsumeLinks(req: Request, res: Response): Promise<void> {
 
   const linkIds = [parsed.data.linkUtamaId, parsed.data.linkCadangan2Id];
 
-  const links = [];
-  for (const linkId of linkIds) {
-    const [link] = await db
-      .select()
-      .from(showLinksTable)
-      .where(and(
-        eq(showLinksTable.id, linkId),
-        eq(showLinksTable.showId, params.data.id),
-        isNull(showLinksTable.usedAt)
-      ));
-    if (!link) {
+  try {
+    await db.transaction(async (tx) => {
+      const links = [];
+      for (const linkId of linkIds) {
+        const [link] = await tx
+          .select()
+          .from(showLinksTable)
+          .where(and(
+            eq(showLinksTable.id, linkId),
+            eq(showLinksTable.showId, params.data.id),
+            isNull(showLinksTable.usedAt)
+          ));
+        if (!link) {
+          throw new Error("LINK_UNAVAILABLE");
+        }
+        links.push(link);
+      }
+
+      for (const link of links) {
+        if (!link.isReusable) {
+          await tx.delete(showLinksTable).where(eq(showLinksTable.id, link.id));
+        }
+      }
+    });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === "LINK_UNAVAILABLE") {
       res.status(409).json({ error: "One or more links are no longer available" });
       return;
     }
-    links.push(link);
-  }
-
-  for (const link of links) {
-    if (!link.isReusable) {
-      await db.delete(showLinksTable).where(eq(showLinksTable.id, link.id));
-    }
+    throw err;
   }
 
   res.json({ message: "Links consumed successfully" });
