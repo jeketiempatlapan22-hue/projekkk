@@ -39,10 +39,11 @@ export default function PlayerPage() {
         setActiveSession({ token: tokenInput.trim(), username: res.username });
         toast({ title: "Access Granted", description: "Welcome to RealTime48" });
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
+        const apiErr = err as { data?: { error?: string } } | undefined;
         toast({ 
           title: "Access Denied", 
-          description: err.data?.error || "Invalid or in-use token.", 
+          description: apiErr?.data?.error || "Invalid or in-use token.", 
           variant: "destructive" 
         });
       }

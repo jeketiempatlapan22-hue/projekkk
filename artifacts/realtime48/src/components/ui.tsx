@@ -155,13 +155,13 @@ export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTa
 // --- Tabs ---
 export function Tabs({ value, onValueChange, children, className }: { value: string; onValueChange: (val: string) => void; children: React.ReactNode; className?: string }) {
   return <div className={cn("w-full", className)}>{React.Children.map(children, child => {
-    if (React.isValidElement(child)) return React.cloneElement(child as React.ReactElement<any>, { activeValue: value, onValueChange });
+    if (React.isValidElement(child)) return React.cloneElement(child as React.ReactElement<Record<string, unknown>>, { activeValue: value, onValueChange });
     return child;
   })}</div>;
 }
 export function TabsList({ children, className, activeValue, onValueChange }: { children: React.ReactNode; className?: string; activeValue?: string; onValueChange?: (val: string) => void }) {
   return <div className={cn("inline-flex h-12 items-center justify-center rounded-xl bg-black/40 border border-white/10 p-1 gap-1", className)}>{React.Children.map(children, child => {
-    if (React.isValidElement(child)) return React.cloneElement(child as React.ReactElement<any>, { activeValue, onValueChange });
+    if (React.isValidElement(child)) return React.cloneElement(child as React.ReactElement<Record<string, unknown>>, { activeValue, onValueChange });
     return child;
   })}</div>;
 }

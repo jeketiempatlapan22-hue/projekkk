@@ -76,9 +76,9 @@ function ModTokensTab() {
   const createMut = useCreateModToken();
   const deleteMut = useDeleteModToken();
 
-  const handleCreate = (e: any) => {
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.target);
+    const fd = new FormData(e.currentTarget);
     createMut.mutate({
       data: {
         durationType: fd.get("duration") as TokenDurationType,

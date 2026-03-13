@@ -1,7 +1,11 @@
 import crypto from "crypto";
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
+  console.warn("[Auth] ADMIN_USERNAME and ADMIN_PASSWORD environment variables must be set for admin login.");
+}
 
 export async function hashPassword(password: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -24,6 +28,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function verifyAdmin(username: string, password: string): boolean {
+  if (!ADMIN_USERNAME || !ADMIN_PASSWORD) return false;
   return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
 }
 

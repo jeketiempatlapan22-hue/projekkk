@@ -183,7 +183,7 @@ function LinksManager({ playlistId }: { playlistId: number }) {
         </div>
       ))}
       <form onSubmit={handleAdd} className="flex gap-2 pt-2">
-        <Select value={type} onChange={e=>setType(e.target.value as any)} className="w-40">
+        <Select value={type} onChange={e=>setType(e.target.value as "m3u8" | "cloudflare" | "youtube" | "slug")} className="w-40">
           <option value="m3u8">M3U8 / HLS</option>
           <option value="cloudflare">Cloudflare</option>
           <option value="youtube">YouTube</option>
@@ -208,9 +208,9 @@ function TokensTab() {
   const resetMut = useResetToken();
   const deleteMut = useDeleteToken();
 
-  const handleCreate = (e: any) => {
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.target);
+    const fd = new FormData(e.currentTarget);
     createMut.mutate({
       data: {
         durationType: fd.get("duration") as TokenDurationType,
@@ -318,9 +318,9 @@ function ModeratorsTab() {
   const createMut = useCreateModerator();
   const deleteMut = useDeleteModerator();
 
-  const handleCreate = (e: any) => {
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.target);
+    const fd = new FormData(e.currentTarget);
     createMut.mutate({
       data: { username: fd.get("username") as string, password: fd.get("password") as string }
     }, {
