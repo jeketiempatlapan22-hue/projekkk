@@ -664,6 +664,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/LiveStatus"
 
+  /chat/check-moderator/{username}:
+    get:
+      operationId: checkChatModerator
+      tags: [chat]
+      summary: Check if a username is a chat moderator
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Moderator check result
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - isModerator
+                properties:
+                  isModerator:
+                    type: boolean
+
   /chat/moderators:
     get:
       operationId: getChatModerators

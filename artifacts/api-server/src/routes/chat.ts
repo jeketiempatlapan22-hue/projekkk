@@ -151,6 +151,16 @@ router.get("/chat/blocked-users", requireAdminOrMod, async (_req, res): Promise<
   res.json(GetBlockedChatUsersResponse.parse(users));
 });
 
+router.get("/chat/check-moderator/:username", async (req, res): Promise<void> => {
+  const username = req.params.username;
+  if (!username) {
+    res.status(400).json({ error: "Username required" });
+    return;
+  }
+  const [mod] = await db.select().from(chatModeratorsTable).where(eq(chatModeratorsTable.username, username)).limit(1);
+  res.json({ isModerator: !!mod });
+});
+
 router.get("/chat/moderators", async (_req, res): Promise<void> => {
   const mods = await db.select().from(chatModeratorsTable).orderBy(chatModeratorsTable.createdAt);
   res.json(GetChatModeratorsResponse.parse(mods));

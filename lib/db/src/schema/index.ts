@@ -6,3 +6,4 @@ export * from "./blocked-chat-users";
 export * from "./moderators";
 export * from "./chat-moderators";
 export * from "./settings";
+export * from "./sessions";

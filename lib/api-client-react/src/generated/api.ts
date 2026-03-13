@@ -26,6 +26,7 @@ import type {
   ChatMessage,
   ChatModerator,
   ChatState,
+  CheckChatModerator200,
   CreateModTokenRequest,
   CreateModeratorRequest,
   CreatePlaylistRequest,
@@ -2952,6 +2953,98 @@ export const useToggleLive = <
 > => {
   return useMutation(getToggleLiveMutationOptions(options));
 };
+
+/**
+ * @summary Check if a username is a chat moderator
+ */
+export const getCheckChatModeratorUrl = (username: string) => {
+  return `/api/chat/check-moderator/${username}`;
+};
+
+export const checkChatModerator = async (
+  username: string,
+  options?: RequestInit,
+): Promise<CheckChatModerator200> => {
+  return customFetch<CheckChatModerator200>(
+    getCheckChatModeratorUrl(username),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getCheckChatModeratorQueryKey = (username: string) => {
+  return [`/api/chat/check-moderator/${username}`] as const;
+};
+
+export const getCheckChatModeratorQueryOptions = <
+  TData = Awaited<ReturnType<typeof checkChatModerator>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkChatModerator>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getCheckChatModeratorQueryKey(username);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof checkChatModerator>>
+  > = ({ signal }) =>
+    checkChatModerator(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof checkChatModerator>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type CheckChatModeratorQueryResult = NonNullable<
+  Awaited<ReturnType<typeof checkChatModerator>>
+>;
+export type CheckChatModeratorQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Check if a username is a chat moderator
+ */
+
+export function useCheckChatModerator<
+  TData = Awaited<ReturnType<typeof checkChatModerator>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkChatModerator>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getCheckChatModeratorQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get chat moderator usernames

@@ -24,7 +24,7 @@ router.post("/admin/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const token = createSession("admin", username);
+  const token = await createSession("admin", username);
   res.json(AdminLoginResponse.parse({ token, role: "admin" }));
 });
 
@@ -52,7 +52,7 @@ router.post("/mod/login", async (req, res): Promise<void> => {
     return;
   }
 
-  const token = createSession("moderator", username, moderator.id);
+  const token = await createSession("moderator", username, moderator.id);
   res.json(
     ModLoginResponse.parse({
       token,
@@ -66,7 +66,7 @@ router.post("/mod/login", async (req, res): Promise<void> => {
 router.post("/admin/logout", async (req, res): Promise<void> => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
-    removeSession(authHeader.substring(7));
+    await removeSession(authHeader.substring(7));
   }
   res.json({ message: "Logged out" });
 });
@@ -74,7 +74,7 @@ router.post("/admin/logout", async (req, res): Promise<void> => {
 router.post("/mod/logout", async (req, res): Promise<void> => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
-    removeSession(authHeader.substring(7));
+    await removeSession(authHeader.substring(7));
   }
   res.json({ message: "Logged out" });
 });

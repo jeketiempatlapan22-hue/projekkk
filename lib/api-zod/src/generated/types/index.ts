@@ -15,6 +15,7 @@ export * from "./blockTokenRequest";
 export * from "./chatMessage";
 export * from "./chatModerator";
 export * from "./chatState";
+export * from "./checkChatModerator200";
 export * from "./createModeratorRequest";
 export * from "./createModTokenRequest";
 export * from "./createModTokenRequestDurationType";

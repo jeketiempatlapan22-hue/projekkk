@@ -9,6 +9,7 @@ import { useDeviceSession } from "@/hooks/use-device-session";
 import { 
   useGetPlayerPlaylists, 
   useValidateToken, 
+  useCheckChatModerator,
   type StreamLink 
 } from "@workspace/api-client-react";
 
@@ -27,6 +28,8 @@ export default function PlayerPage() {
 
   const { data: playlists } = useGetPlayerPlaylists(activeSession ? undefined : { query: { enabled: false, queryKey: ["player-playlists-disabled"] as unknown as readonly unknown[] } });
   const validateMutation = useValidateToken();
+  const { data: modCheck } = useCheckChatModerator(activeSession?.username ?? "", activeSession ? undefined : { query: { enabled: false, queryKey: ["chat-mod-check-disabled"] as unknown as readonly unknown[] } });
+  const chatRole = modCheck?.isModerator ? "moderator" : "viewer";
 
   const handleValidate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,7 +163,7 @@ export default function PlayerPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <LiveChat username={activeSession.username} role="viewer" />
+          <LiveChat username={activeSession.username} role={chatRole} />
         </div>
       </main>
     </div>

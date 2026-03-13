@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { db, sessionsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
@@ -40,18 +42,24 @@ export function generateTokenCode(): string {
   return crypto.randomBytes(8).toString("base64url");
 }
 
-const activeSessions = new Map<string, { role: string; username: string; moderatorId?: number }>();
-
-export function createSession(role: string, username: string, moderatorId?: number): string {
+export async function createSession(role: string, username: string, moderatorId?: number): Promise<string> {
   const token = generateSessionToken();
-  activeSessions.set(token, { role, username, moderatorId });
+  await db.insert(sessionsTable).values({
+    token,
+    role,
+    username,
+    moderatorId: moderatorId ?? null,
+  });
   return token;
 }
 
-export function getSession(token: string): { role: string; username: string; moderatorId?: number } | null {
-  return activeSessions.get(token) || null;
+export async function getSession(token: string): Promise<{ role: string; username: string; moderatorId?: number } | null> {
+  const rows = await db.select().from(sessionsTable).where(eq(sessionsTable.token, token)).limit(1);
+  if (rows.length === 0) return null;
+  const row = rows[0];
+  return { role: row.role, username: row.username, moderatorId: row.moderatorId ?? undefined };
 }
 
-export function removeSession(token: string): void {
-  activeSessions.delete(token);
+export async function removeSession(token: string): Promise<void> {
+  await db.delete(sessionsTable).where(eq(sessionsTable.token, token));
 }

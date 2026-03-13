@@ -12,13 +12,16 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
     return;
   }
   const token = authHeader.substring(7);
-  const session = getSession(token);
-  if (!session || session.role !== "admin") {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  (req as AuthenticatedRequest).user = session;
-  next();
+  getSession(token).then(session => {
+    if (!session || session.role !== "admin") {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    (req as AuthenticatedRequest).user = session;
+    next();
+  }).catch(() => {
+    res.status(500).json({ error: "Internal server error" });
+  });
 }
 
 export function requireModerator(req: Request, res: Response, next: NextFunction): void {
@@ -28,13 +31,16 @@ export function requireModerator(req: Request, res: Response, next: NextFunction
     return;
   }
   const token = authHeader.substring(7);
-  const session = getSession(token);
-  if (!session || session.role !== "moderator") {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  (req as AuthenticatedRequest).user = session;
-  next();
+  getSession(token).then(session => {
+    if (!session || session.role !== "moderator") {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    (req as AuthenticatedRequest).user = session;
+    next();
+  }).catch(() => {
+    res.status(500).json({ error: "Internal server error" });
+  });
 }
 
 export function requireAdminOrMod(req: Request, res: Response, next: NextFunction): void {
@@ -44,11 +50,14 @@ export function requireAdminOrMod(req: Request, res: Response, next: NextFunctio
     return;
   }
   const token = authHeader.substring(7);
-  const session = getSession(token);
-  if (!session || (session.role !== "admin" && session.role !== "moderator")) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  (req as AuthenticatedRequest).user = session;
-  next();
+  getSession(token).then(session => {
+    if (!session || (session.role !== "admin" && session.role !== "moderator")) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    (req as AuthenticatedRequest).user = session;
+    next();
+  }).catch(() => {
+    res.status(500).json({ error: "Internal server error" });
+  });
 }

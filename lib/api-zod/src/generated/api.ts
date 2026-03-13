@@ -435,6 +435,17 @@ export const ToggleLiveResponse = zod.object({
 });
 
 /**
+ * @summary Check if a username is a chat moderator
+ */
+export const CheckChatModeratorParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const CheckChatModeratorResponse = zod.object({
+  isModerator: zod.boolean(),
+});
+
+/**
  * @summary Get chat moderator usernames
  */
 export const GetChatModeratorsResponseItem = zod.object({
