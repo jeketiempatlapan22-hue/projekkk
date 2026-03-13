@@ -172,12 +172,26 @@ Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.`;
               {latestToken && <div><span className="text-muted-foreground">Token Anda (Cadangan 1):</span> <span className="text-accent font-mono">{latestToken.tokenCode}</span></div>}
             </div>
 
+            {latestToken && (() => {
+              const links = activeShow.links ?? [];
+              const linkUtama = links.filter(l => l.type === "utama" && !l.usedAt)[0];
+              const linkCad2 = links.filter(l => l.type === "cadangan2" && !l.usedAt)[0];
+              if (!linkUtama || !linkCad2) return null;
+              const tokenUrl = `${getBaseUrl()}/?token=${latestToken.tokenCode}`;
+              const year = activeShow.replayDate ? activeShow.replayDate.match(/\d{4}/)?.[0] || "2026" : "2026";
+              return (
+                <div className="bg-black/40 border border-white/10 rounded-xl p-4 text-xs whitespace-pre-wrap font-mono text-white/80 max-h-[300px] overflow-y-auto">
+                  {`Akses tanggal : ${activeShow.accessDate} jam : ${activeShow.accessTime} WIB\n\n📢 AKSES LIVE STREAMING...\n1️⃣ Link Utama: ${linkUtama.url}\n2⃣ Link Cadangan 1: ${tokenUrl}\n3️⃣ Link Cadangan 2: ${linkCad2.url}\n🔗Replay ${year}: ${activeShow.replayLink || "-"}\n🗝️ Sandi: ${latestToken.tokenCode}\n⚠️ PENTING...`}
+                </div>
+              );
+            })()}
+
             <Button
               className="w-full gap-2 bg-accent hover:bg-accent/90"
               disabled={!latestToken || consumeMut.isPending}
               onClick={handleCopy}
             >
-              <Copy className="w-4 h-4"/> Salin Pesan
+              <Copy className="w-4 h-4"/> {consumeMut.isPending ? "Memproses..." : "Salin Pesan"}
             </Button>
           </div>
         </Card>

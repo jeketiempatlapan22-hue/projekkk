@@ -1,7 +1,7 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { db, showsTable, showLinksTable } from "@workspace/db";
 import { eq, and, desc, isNull } from "drizzle-orm";
-import { requireAdmin, requireAdminOrMod } from "../middlewares/auth";
+import { requireAdmin, requireAdminOrMod, type AuthenticatedRequest } from "../middlewares/auth";
 import {
   CreateShowBody,
   UpdateShowParams,
@@ -186,7 +186,7 @@ router.delete("/show-links/:id", requireAdmin, async (req, res): Promise<void> =
   res.sendStatus(204);
 });
 
-router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Promise<void> => {
+async function handleConsumeLinks(req: Request, res: Response): Promise<void> {
   const params = ConsumeShowLinksParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -197,6 +197,19 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
+  }
+
+  const user = (req as AuthenticatedRequest).user;
+  if (user.role === "moderator") {
+    const [activeShow] = await db
+      .select()
+      .from(showsTable)
+      .where(eq(showsTable.isActive, true))
+      .limit(1);
+    if (!activeShow || activeShow.id !== params.data.id) {
+      res.status(403).json({ error: "Moderators can only consume links from the active show" });
+      return;
+    }
   }
 
   const linkIds = [parsed.data.linkUtamaId, parsed.data.linkCadangan2Id];
@@ -215,6 +228,9 @@ router.post("/shows/:id/consume-links", requireAdminOrMod, async (req, res): Pro
   }
 
   res.json({ message: "Links consumed successfully" });
-});
+}
+
+router.post("/shows/:id/consume-links", requireAdminOrMod, handleConsumeLinks);
+router.post("/shows/:id/copy-message", requireAdminOrMod, handleConsumeLinks);
 
 export default router;
