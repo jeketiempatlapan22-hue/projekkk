@@ -1,0 +1,22 @@
+buatlah agar token berupa link yang dapat dicopy paste dan dapat langsung membuka player tanpa harus memasukkan kembali kekolom token. Buat juga agar embed youtube tertutup oleh iframe yang memastikan user tidak dapat menembus sumber youtube embed, namun tetap dukung mode layar penuh atau landscape bagi user. dan ketika web ini selesai dibuat, tampilkanlah admin panel, dan berikan admin panel tersebut sebuah ikon yang berisi panduan mengenai penggunaan website tersebut, cara membuat moderator panel, cara masuk ke link moderator panel, dan cara masuk ke admin panel. buat agar admin panel hanya dapat diakses dengan sandi dhatul01 dan dapat diubah sesuai keinginan admin. buat juga agar ketika copy paste link atau token akan menampilkan preview preview dan dapat dicopy pastekan secara langsung. Pada pesan tersebut link utama merupakan link akan admin masukan sendiri ke daftar link utama, link cadangan 1 adalah link dari token berupa link acak yang dibuat oleh website, dan link candangan 2 juga link yang akan admin masukkan ke daftar link cadangan 2. Link cadangan 2 dan link utama dapat berupa link yang sama. Buatlah agar dapat mengatur nama show, tanggal show, jam show, tanggal replay, dan link replay. untuk link replay, buat agar admin tidak memasukkan beberapa link. Buatlah tombol Sync pada moderator panel yang berfungsi untuk menampilkan segala perubahan seperti link show utama, link show cadangan, dan link replay yang juga akan ditampilkan di moderator panel, namun moderator hanya dapat mengcopy paste pesan tersebut dan tidak dapat membuatnya. Ketika moderator membuat token baru, maka pesan untuk link cadangan 2 merupakan hasil token atau link yang moderator tersebut buat dan akan terlihat berapa banyak tiap moderator membuat link atau token di admin panel. Pada pesan tersebut nantinya dapat membuat beberapa nama show dengan tanggal yang berbeda yang tiap shownya memiliki link utamanya sendiri dan akan masuk ke database agar dapat ditampilkan juga pada moderator panel. contoh pesan tersebut yaitu : > Show :
+
+Akses tanggal : 2026 jam : WIB
+
+📢 AKSES LIVE STREAMING pada LINK UTAMA,LINK CADANGAN Dan REPLAY :
+
+1️⃣ Link Utama: 🔗
+
+2⃣ Link Cadangan 1 : 🔗
+
+3️⃣ Link Cadangan 2 : 🔗
+
+🔗Replay 2026 : https://realtime48.vercel.app/
+🗝️ Sandi :
+
+⚠️ PENTING UNTUK DIPERHATIKAN:
+1 Akun = 1 Device/browser : Jangan login di dua perangkat bersamaan.
+Waktu Akses: Disarankan masuk website saat live sudah dimulai (Cek info terbaru di saluran).
+Browser: Gunakan Chrome atau Opera untuk pengalaman terbaik.
+Kendala Akses: Jika tombol masuk tidak berfungsi, mohon matikan AdBlock/DNS AdGuard.
+
+Jika ada kendala, segera hubungi Admin. Selamat menonton! ✨.
