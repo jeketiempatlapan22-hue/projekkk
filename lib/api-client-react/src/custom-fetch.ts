@@ -297,6 +297,14 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
+  if (!headers.has("x-session-id") && typeof sessionStorage !== "undefined") {
+    const activeToken = sessionStorage.getItem("realtime48_activeToken");
+    const deviceId = localStorage.getItem("realtime48_deviceId");
+    if (activeToken && deviceId) {
+      headers.set("x-session-id", `session_${activeToken}_${deviceId}`);
+    }
+  }
+
   const requestInfo = { method, url: resolveUrl(input) };
 
   const response = await fetch(input, { ...init, method, headers });

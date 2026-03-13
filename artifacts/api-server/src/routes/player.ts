@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, playlistsTable, streamLinksTable, settingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAdmin } from "../middlewares/auth";
+import { requireAdmin, requireViewer } from "../middlewares/auth";
 import {
   GetPlayerPlaylistsResponse,
   GetLiveStatusResponse,
@@ -11,7 +11,7 @@ import {
 
 const router: IRouter = Router();
 
-router.get("/player/playlists", async (_req, res): Promise<void> => {
+router.get("/player/playlists", requireViewer, async (_req, res): Promise<void> => {
   const playlists = await db.select().from(playlistsTable).orderBy(playlistsTable.position);
 
   const playlistsWithLinks = await Promise.all(

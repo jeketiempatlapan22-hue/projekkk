@@ -399,6 +399,8 @@ paths:
       operationId: getPlayerPlaylists
       tags: [player]
       summary: Get active playlists for the player
+      security:
+        - ViewerSession: []
       responses:
         "200":
           description: Active playlists with links
@@ -736,6 +738,14 @@ paths:
           description: Removed
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+    ViewerSession:
+      type: apiKey
+      in: header
+      name: X-Session-Id
   schemas:
     HealthStatus:
       type: object
