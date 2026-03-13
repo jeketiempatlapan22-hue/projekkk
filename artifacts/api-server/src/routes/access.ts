@@ -86,8 +86,8 @@ router.put("/access/display-name", requireViewer, async (req, res): Promise<void
   const viewer = (req as ViewerRequest).viewer;
   const displayName = parsed.data.displayName.trim();
 
-  if (!/^[a-zA-Z0-9\s_\-\.]+$/.test(displayName)) {
-    res.status(400).json({ error: "Nama hanya boleh huruf, angka, spasi, underscore, titik, dan strip" });
+  if (!/^[a-zA-Z0-9\s_]+$/.test(displayName)) {
+    res.status(400).json({ error: "Nama hanya boleh huruf, angka, spasi, dan underscore" });
     return;
   }
 
