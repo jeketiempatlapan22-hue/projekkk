@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, chatMessagesTable, blockedChatUsersTable, chatModeratorsTable, chatPinsTable } from "@workspace/db";
 import { eq, desc, inArray } from "drizzle-orm";
-import { requireAdmin, requireAdminOrMod, type AuthenticatedRequest } from "../middlewares/auth";
+import { requireAdmin, requireAdminOrMod, requireViewer, type AuthenticatedRequest, type ViewerRequest } from "../middlewares/auth";
 import { broadcastMessage } from "../lib/websocket";
 import {
   GetChatMessagesResponse,
@@ -46,17 +46,20 @@ router.get("/chat/messages", async (_req, res): Promise<void> => {
   );
 });
 
-router.post("/chat/messages", async (req, res): Promise<void> => {
+router.post("/chat/messages", requireViewer, async (req, res): Promise<void> => {
   const parsed = SendChatMessageBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
+  const viewer = (req as ViewerRequest).viewer;
+  const username = viewer.username;
+
   const [blocked] = await db
     .select()
     .from(blockedChatUsersTable)
-    .where(eq(blockedChatUsersTable.username, parsed.data.username));
+    .where(eq(blockedChatUsersTable.username, username));
 
   if (blocked) {
     res.status(403).json({ error: "Anda telah diblokir dari chat" });
@@ -66,7 +69,7 @@ router.post("/chat/messages", async (req, res): Promise<void> => {
   const [message] = await db
     .insert(chatMessagesTable)
     .values({
-      username: parsed.data.username,
+      username,
       message: parsed.data.message,
     })
     .returning();

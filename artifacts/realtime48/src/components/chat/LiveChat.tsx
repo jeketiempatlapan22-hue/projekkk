@@ -60,7 +60,7 @@ export function LiveChat({ username, role = "viewer" }: LiveChatProps) {
 
   const handleBlock = (targetUsername: string) => {
     if (confirm(`Block ${targetUsername}?`)) {
-      blockMutation.mutate({ data: { username: targetUsername, blockedBy: username } });
+      blockMutation.mutate({ data: { username: targetUsername } });
     }
   };
 

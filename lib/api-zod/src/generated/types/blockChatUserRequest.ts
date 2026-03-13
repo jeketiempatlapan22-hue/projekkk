@@ -8,5 +8,4 @@
 
 export interface BlockChatUserRequest {
   username: string;
-  blockedBy: string;
 }

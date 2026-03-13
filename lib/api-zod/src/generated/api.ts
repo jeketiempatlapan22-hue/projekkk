@@ -329,7 +329,6 @@ export const PinChatMessageResponse = zod.object({
  */
 export const BlockChatUserBody = zod.object({
   username: zod.string(),
-  blockedBy: zod.string(),
 });
 
 /**

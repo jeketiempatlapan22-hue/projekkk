@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { PlaySquare, LogOut, CheckCircle2 } from "lucide-react";
 import { Button, Input, Card, Badge } from "@/components/ui";
@@ -34,15 +34,13 @@ export default function PlayerPage() {
   const { data: modCheck } = useCheckChatModerator(viewerUsername, { query: { queryKey: getCheckChatModeratorQueryKey(viewerUsername), enabled: !!activeSession } });
   const chatRole = modCheck?.isModerator ? "moderator" : "viewer";
 
-  const handleValidate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tokenInput.trim()) return;
-
-    validateMutation.mutate({ data: { tokenCode: tokenInput.trim(), deviceId } }, {
+  const doValidate = (code: string) => {
+    validateMutation.mutate({ data: { tokenCode: code, deviceId } }, {
       onSuccess: (res) => {
-        sessionStorage.setItem("realtime48_activeToken", tokenInput.trim());
+        sessionStorage.setItem("realtime48_activeToken", code);
         sessionStorage.setItem("realtime48_username", res.username);
-        setActiveSession({ token: tokenInput.trim(), username: res.username });
+        sessionStorage.setItem("realtime48_sessionId", res.sessionId);
+        setActiveSession({ token: code, username: res.username });
         toast({ title: "Access Granted", description: "Welcome to RealTime48" });
       },
       onError: (err: unknown) => {
@@ -54,6 +52,24 @@ export default function PlayerPage() {
         });
       }
     });
+  };
+
+  useEffect(() => {
+    if (activeSession) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get("token");
+    if (urlToken) {
+      doValidate(urlToken);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("token");
+      window.history.replaceState({}, "", url.toString());
+    }
+  }, []);
+
+  const handleValidate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tokenInput.trim()) return;
+    doValidate(tokenInput.trim());
   };
 
   const handleLogout = () => {

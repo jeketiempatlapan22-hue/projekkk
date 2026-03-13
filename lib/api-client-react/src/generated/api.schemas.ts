@@ -193,7 +193,6 @@ export interface PinMessageRequest {
 
 export interface BlockChatUserRequest {
   username: string;
-  blockedBy: string;
 }
 
 export interface UnblockChatUserRequest {

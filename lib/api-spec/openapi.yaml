@@ -1052,11 +1052,8 @@ components:
       properties:
         username:
           type: string
-        blockedBy:
-          type: string
       required:
         - username
-        - blockedBy
 
     UnblockChatUserRequest:
       type: object
