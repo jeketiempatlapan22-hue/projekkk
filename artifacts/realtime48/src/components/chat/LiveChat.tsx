@@ -155,7 +155,7 @@ export function LiveChat({ username, role = "viewer", onDisplayNameSet }: LiveCh
         <div className="p-4 border-t border-white/5 bg-black/20">
           <div className="text-center mb-3">
             <User className="w-8 h-8 text-primary mx-auto mb-2" />
-            <p className="text-sm text-white font-semibold">Masukkan nama kamu</p>
+            <p className="text-sm text-white font-semibold">Masukkan nama tampilan kamu</p>
             <p className="text-xs text-muted-foreground">Nama ini akan tampil di pesan chat kamu</p>
           </div>
           <form onSubmit={handleSetDisplayName} className="flex gap-2">
@@ -168,8 +168,8 @@ export function LiveChat({ username, role = "viewer", onDisplayNameSet }: LiveCh
               autoFocus
               disabled={displayNameMutation.isPending}
             />
-            <Button type="submit" size="icon" disabled={!nameInput.trim() || displayNameMutation.isPending}>
-              <Send className="w-4 h-4" />
+            <Button type="submit" disabled={!nameInput.trim() || displayNameMutation.isPending} className="px-4">
+              Simpan
             </Button>
           </form>
         </div>
