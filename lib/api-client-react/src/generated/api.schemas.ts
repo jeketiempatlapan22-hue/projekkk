@@ -330,6 +330,11 @@ export interface ConsumeShowLinksRequest {
   linkCadangan2Id: number;
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export type AdminLogout200 = {
   message?: string;
 };

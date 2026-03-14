@@ -1,13 +1,8 @@
 import crypto from "crypto";
-import { db, adminSessionsTable, moderatorSessionsTable } from "@workspace/db";
+import { db, adminSessionsTable, moderatorSessionsTable, settingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-
-if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
-  console.warn("[Auth] ADMIN_USERNAME and ADMIN_PASSWORD environment variables must be set for admin login.");
-}
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "ADMIN";
 
 export async function hashPassword(password: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -29,9 +24,55 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   });
 }
 
-export function verifyAdmin(username: string, password: string): boolean {
-  if (!ADMIN_USERNAME || !ADMIN_PASSWORD) return false;
-  return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
+export function getAdminUsername(): string {
+  return ADMIN_USERNAME;
+}
+
+async function getAdminPasswordHash(): Promise<string | null> {
+  const [row] = await db.select().from(settingsTable).where(eq(settingsTable.key, "admin_password_hash")).limit(1);
+  return row?.value ?? null;
+}
+
+async function initAdminPassword(): Promise<void> {
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (!envPassword) {
+    console.warn("[Auth] ADMIN_PASSWORD environment variable not set. Admin login will be unavailable until password is configured.");
+    return;
+  }
+  const hash = await hashPassword(envPassword);
+  await db.insert(settingsTable).values({ key: "admin_password_hash", value: hash })
+    .onConflictDoNothing();
+}
+
+let initPromise: Promise<void> | null = null;
+function ensureInit(): Promise<void> {
+  if (!initPromise) {
+    initPromise = initAdminPassword();
+  }
+  return initPromise;
+}
+
+export async function verifyAdmin(username: string, password: string): Promise<boolean> {
+  await ensureInit();
+  if (username !== ADMIN_USERNAME) return false;
+
+  const hash = await getAdminPasswordHash();
+  if (!hash) return false;
+
+  return verifyPassword(password, hash);
+}
+
+export async function changeAdminPassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+  await ensureInit();
+  const hash = await getAdminPasswordHash();
+  if (!hash) return { success: false, error: "Admin password not initialized" };
+
+  const valid = await verifyPassword(currentPassword, hash);
+  if (!valid) return { success: false, error: "Current password is incorrect" };
+
+  const newHash = await hashPassword(newPassword);
+  await db.update(settingsTable).set({ value: newHash }).where(eq(settingsTable.key, "admin_password_hash"));
+  return { success: true };
 }
 
 export function generateSessionToken(): string {

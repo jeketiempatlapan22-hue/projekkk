@@ -12,6 +12,7 @@ export * from "./authResponse";
 export * from "./blockChatUserRequest";
 export * from "./blockedChatUser";
 export * from "./blockTokenRequest";
+export * from "./changePasswordRequest";
 export * from "./chatMessage";
 export * from "./chatModerator";
 export * from "./chatState";

@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   Users, KeyRound, PlaySquare, MessageSquare, Settings, Copy, 
-  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert, Pin, Tv, Check, RefreshCw
+  Trash2, Plus, Ban, RotateCcw, Power, ShieldAlert, Pin, Tv, Check, RefreshCw,
+  HelpCircle, ExternalLink, Eye, EyeOff
 } from "lucide-react";
 import { Card, Button, Badge, Table, Dialog, Input, Select, Label } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +18,7 @@ import {
   useGetLiveStatus, useToggleLive,
   useListShows, useCreateShow, useUpdateShow, useDeleteShow,
   useCreateShowLink, useDeleteShowLink, useCopyShowMessage,
+  useChangeAdminPassword,
   type StreamLinkLinkType, type TokenDurationType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +28,7 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("playlists");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
@@ -49,6 +52,7 @@ export default function AdminDashboard() {
             { id: "tokens", label: "Token Manager", icon: KeyRound },
             { id: "moderators", label: "Mod Manager", icon: Users },
             { id: "chat", label: "Chat Manager", icon: MessageSquare },
+            { id: "settings", label: "Settings", icon: Settings },
           ].map(tab => (
             <button
               key={tab.id}
@@ -69,7 +73,12 @@ export default function AdminDashboard() {
       <div className="flex-1 flex flex-col relative z-10 h-screen overflow-hidden">
         <header className="h-16 border-b border-white/5 bg-black/20 flex items-center justify-between px-8">
           <h2 className="text-xl font-bold capitalize">{activeTab.replace("-", " ")}</h2>
-          <LiveStatusToggle />
+          <div className="flex items-center gap-3">
+            <button onClick={() => setHelpOpen(true)} className="w-9 h-9 rounded-full border border-white/10 bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors" title="Panduan Penggunaan">
+              <HelpCircle className="w-5 h-5 text-muted-foreground" />
+            </button>
+            <LiveStatusToggle />
+          </div>
         </header>
         <main className="flex-1 overflow-y-auto p-8">
           {activeTab === "playlists" && <PlaylistsTab />}
@@ -77,8 +86,11 @@ export default function AdminDashboard() {
           {activeTab === "tokens" && <TokensTab />}
           {activeTab === "moderators" && <ModeratorsTab />}
           {activeTab === "chat" && <ChatTab />}
+          {activeTab === "settings" && <SettingsTab />}
         </main>
       </div>
+
+      <HelpModal open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }
@@ -562,6 +574,8 @@ function TokensTab() {
   const { toast } = useToast();
   
   const [createOpen, setCreateOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkDialogUrl, setLinkDialogUrl] = useState("");
   const createMut = useCreateToken();
   const blockMut = useBlockToken();
   const resetMut = useResetToken();
@@ -581,9 +595,15 @@ function TokensTab() {
     });
   };
 
-  const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url);
-    toast({ title: "Copied!", description: "Access URL copied to clipboard." });
+  const openLinkDialog = (url: string) => {
+    setLinkDialogUrl(url);
+    setLinkDialogOpen(true);
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(linkDialogUrl);
+    toast({ title: "Link berhasil disalin!" });
+    setLinkDialogOpen(false);
   };
 
   return (
@@ -621,7 +641,7 @@ function TokensTab() {
                     {t.isPublic ? "N/A" : (t.deviceId || "Unbound")}
                   </td>
                   <td className="px-6 py-4 text-right space-x-2">
-                    <Button variant="ghost" size="icon" title="Copy URL" onClick={() => copyUrl(t.accessUrl)}><Copy className="w-4 h-4"/></Button>
+                    <Button variant="ghost" size="icon" title="Copy Link" onClick={() => openLinkDialog(t.accessUrl)}><ExternalLink className="w-4 h-4"/></Button>
                     <Button variant="ghost" size="icon" title={t.isBlocked ? "Unblock" : "Block"} onClick={() => blockMut.mutate({id: t.id, data: {isBlocked: !t.isBlocked}}, {onSuccess: ()=>queryClient.invalidateQueries()})}>
                       <Ban className={`w-4 h-4 ${t.isBlocked ? 'text-success' : 'text-orange-500'}`} />
                     </Button>
@@ -665,7 +685,32 @@ function TokensTab() {
           <Button type="submit" className="w-full" disabled={createMut.isPending}>Generate</Button>
         </form>
       </Dialog>
+
+      <TokenLinkDialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen} url={linkDialogUrl} />
     </div>
+  );
+}
+
+function TokenLinkDialog({ open, onOpenChange, url }: { open: boolean; onOpenChange: (v: boolean) => void; url: string }) {
+  const { toast } = useToast();
+  const handleCopy = () => {
+    navigator.clipboard.writeText(url);
+    toast({ title: "Link berhasil disalin!" });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Link Akses Penonton">
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">Link di bawah ini dapat langsung dibuka oleh penonton untuk masuk ke player tanpa mengetik token secara manual.</p>
+        <div className="p-3 rounded-lg bg-black/40 border border-white/10 font-mono text-sm text-primary break-all select-all">
+          {url}
+        </div>
+        <Button className="w-full gap-2" onClick={handleCopy}>
+          <Copy className="w-4 h-4" /> Salin Link
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -818,5 +863,132 @@ function ChatTab() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function SettingsTab() {
+  const { toast } = useToast();
+  const changePwMut = useChangeAdminPassword();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Error", description: "Password baru dan konfirmasi tidak cocok.", variant: "destructive" });
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast({ title: "Error", description: "Password baru minimal 6 karakter.", variant: "destructive" });
+      return;
+    }
+    changePwMut.mutate({ data: { currentPassword, newPassword } }, {
+      onSuccess: () => {
+        toast({ title: "Berhasil!", description: "Password admin berhasil diubah." });
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      },
+      onError: (err: unknown) => {
+        const apiErr = err as { data?: { error?: string } } | undefined;
+        toast({ title: "Gagal", description: apiErr?.data?.error || "Gagal mengubah password.", variant: "destructive" });
+      }
+    });
+  };
+
+  return (
+    <div className="max-w-lg space-y-6">
+      <Card className="p-6">
+        <h3 className="text-xl font-bold mb-6 flex items-center gap-2"><KeyRound className="w-5 h-5 text-primary" /> Ubah Password Admin</h3>
+        <form onSubmit={handleChangePassword} className="space-y-4">
+          <div>
+            <Label className="mb-2 block text-sm">Password Saat Ini</Label>
+            <div className="relative">
+              <Input type={showCurrent ? "text" : "password"} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} required className="pr-10" />
+              <button type="button" onClick={() => setShowCurrent(!showCurrent)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white">
+                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <Label className="mb-2 block text-sm">Password Baru</Label>
+            <div className="relative">
+              <Input type={showNew ? "text" : "password"} value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={6} className="pr-10" />
+              <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white">
+                {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <Label className="mb-2 block text-sm">Konfirmasi Password Baru</Label>
+            <Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required minLength={6} />
+          </div>
+          <Button type="submit" className="w-full" disabled={changePwMut.isPending}>
+            {changePwMut.isPending ? "Menyimpan..." : "Simpan Password Baru"}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+function HelpModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const baseUrl = window.location.origin;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Panduan Penggunaan">
+      <div className="space-y-6 text-sm max-h-[70vh] overflow-y-auto pr-2">
+        <div>
+          <h4 className="font-bold text-white mb-3 text-base">Cara Menggunakan RealTime48</h4>
+          <ol className="space-y-4 list-none">
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">1</span>
+              <div>
+                <p className="font-semibold text-white">Akses Player sebagai Penonton</p>
+                <p className="text-muted-foreground mt-1">Buka halaman utama di <span className="text-primary font-mono">{baseUrl}</span>. Masukkan token akses yang diberikan oleh admin, lalu klik "Access Stream". Atau, buka langsung link token yang diberikan admin (format: <span className="text-primary font-mono">{baseUrl}/?token=KODE</span>).</p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">2</span>
+              <div>
+                <p className="font-semibold text-white">Membuat Token untuk Penonton</p>
+                <p className="text-muted-foreground mt-1">Buka menu <strong>Token Manager</strong>, klik "Generate Tokens". Pilih durasi dan jumlah token. Gunakan tombol link (<ExternalLink className="w-3 h-3 inline" />) untuk menyalin link akses penonton.</p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">3</span>
+              <div>
+                <p className="font-semibold text-white">Membuat Moderator</p>
+                <p className="text-muted-foreground mt-1">Buka menu <strong>Mod Manager</strong>, klik "Add Moderator". Isi username dan password. Moderator dapat login untuk mengelola token dan membantu admin.</p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">4</span>
+              <div>
+                <p className="font-semibold text-white">URL Panel Moderator</p>
+                <p className="text-muted-foreground mt-1">Moderator dapat login di: <span className="text-primary font-mono">{baseUrl}/mod/login</span></p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">5</span>
+              <div>
+                <p className="font-semibold text-white">Login Admin</p>
+                <p className="text-muted-foreground mt-1">Admin login di: <span className="text-primary font-mono">{baseUrl}/panel/login</span>. Gunakan username dan password yang telah dikonfigurasi. Password dapat diubah melalui menu <strong>Settings</strong>.</p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">6</span>
+              <div>
+                <p className="font-semibold text-white">Mengelola Show & Copy Pesan</p>
+                <p className="text-muted-foreground mt-1">Buka <strong>Show Manager</strong> untuk membuat show, tambahkan link streaming, lalu gunakan "Copy Pesan" untuk menyalin template pesan lengkap ke clipboard.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </Dialog>
   );
 }

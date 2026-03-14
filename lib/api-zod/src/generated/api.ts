@@ -28,6 +28,18 @@ export const AdminLoginResponse = zod.object({
 });
 
 /**
+ * @summary Change admin password
+ */
+export const ChangeAdminPasswordBody = zod.object({
+  currentPassword: zod.string(),
+  newPassword: zod.string(),
+});
+
+export const ChangeAdminPasswordResponse = zod.object({
+  message: zod.string(),
+});
+
+/**
  * @summary Admin logout
  */
 export const AdminLogoutResponse = zod.object({

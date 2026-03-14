@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, moderatorsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { verifyAdmin, verifyPassword, createAdminSession, createModeratorSession, removeSession } from "../lib/auth";
+import { verifyAdmin, verifyPassword, createAdminSession, createModeratorSession, removeSession, changeAdminPassword } from "../lib/auth";
+import { requireAdmin, type AuthenticatedRequest } from "../middlewares/auth";
 import {
   AdminLoginBody,
   AdminLoginResponse,
@@ -19,13 +20,34 @@ router.post("/admin/login", async (req, res): Promise<void> => {
   }
 
   const { username, password } = parsed.data;
-  if (!verifyAdmin(username, password)) {
+  const isValid = await verifyAdmin(username, password);
+  if (!isValid) {
     res.status(401).json({ error: "Invalid credentials" });
     return;
   }
 
   const token = await createAdminSession(username);
   res.json(AdminLoginResponse.parse({ token, role: "admin" }));
+});
+
+router.put("/admin/password", requireAdmin, async (req, res): Promise<void> => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) {
+    res.status(400).json({ error: "currentPassword and newPassword are required" });
+    return;
+  }
+  if (newPassword.length < 6) {
+    res.status(400).json({ error: "New password must be at least 6 characters" });
+    return;
+  }
+
+  const result = await changeAdminPassword(currentPassword, newPassword);
+  if (!result.success) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+
+  res.json({ message: "Password updated successfully" });
 });
 
 router.post("/mod/login", async (req, res): Promise<void> => {

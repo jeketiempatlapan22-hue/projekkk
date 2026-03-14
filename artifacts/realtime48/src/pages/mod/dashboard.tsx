@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { KeyRound, MessageSquare, Plus, Trash2, Copy, LogOut, Tv, RefreshCw } from "lucide-react";
+import { KeyRound, MessageSquare, Plus, Trash2, Copy, LogOut, Tv, RefreshCw, ExternalLink } from "lucide-react";
 import { Card, Button, Badge, Dialog, Input, Select, Label } from "@/components/ui";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -222,9 +222,18 @@ function ModTokensTab() {
     });
   };
 
-  const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url);
-    toast({ title: "Copied!", description: "URL copied to clipboard." });
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkDialogUrl, setLinkDialogUrl] = useState("");
+
+  const openLinkDialog = (url: string) => {
+    setLinkDialogUrl(url);
+    setLinkDialogOpen(true);
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(linkDialogUrl);
+    toast({ title: "Link berhasil disalin!" });
+    setLinkDialogOpen(false);
   };
 
   return (
@@ -252,7 +261,7 @@ function ModTokensTab() {
                   <td className="px-6 py-4 uppercase text-[10px]"><Badge variant="outline">{t.durationType}</Badge></td>
                   <td className="px-6 py-4 text-xs text-muted-foreground">{t.deviceId ? "Yes" : "No"}</td>
                   <td className="px-6 py-4 text-right space-x-2">
-                    <Button variant="ghost" size="icon" onClick={() => copyUrl(t.accessUrl)}><Copy className="w-4 h-4"/></Button>
+                    <Button variant="ghost" size="icon" title="Copy Link" onClick={() => openLinkDialog(t.accessUrl)}><ExternalLink className="w-4 h-4"/></Button>
                     <Button variant="ghost" size="icon" onClick={() => deleteMut.mutate({id: t.id}, {onSuccess: ()=>queryClient.invalidateQueries()})}><Trash2 className="w-4 h-4 text-destructive"/></Button>
                   </td>
                 </tr>
@@ -280,6 +289,18 @@ function ModTokensTab() {
           </div>
           <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={createMut.isPending}>Generate</Button>
         </form>
+      </Dialog>
+
+      <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen} title="Link Akses Penonton">
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">Link di bawah ini dapat langsung dibuka oleh penonton untuk masuk ke player tanpa mengetik token secara manual.</p>
+          <div className="p-3 rounded-lg bg-black/40 border border-white/10 font-mono text-sm text-accent break-all select-all">
+            {linkDialogUrl}
+          </div>
+          <Button className="w-full gap-2" onClick={handleCopyLink}>
+            <Copy className="w-4 h-4" /> Salin Link
+          </Button>
+        </div>
       </Dialog>
     </div>
   );
