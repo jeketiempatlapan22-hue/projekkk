@@ -27,5 +27,3 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "admin123"
